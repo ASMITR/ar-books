@@ -29,6 +29,7 @@ import {
 export const revalidate = 300;
 
 const BASE_URL = "https://www.asmitrajaramkarbooks.store";
+const OG_IMAGE = `${BASE_URL}/og-image.png`;
 
 export const metadata: Metadata = {
   title: "Asmit Rajaramkar Books | Official eBook Store",
@@ -39,11 +40,14 @@ export const metadata: Metadata = {
     title: "Asmit Rajaramkar Books | Official eBook Store",
     description:
       "Discover and download premium eBooks by Asmit Rajaramkar — business, finance, personal development, fiction, and more.",
+    images: [{ url: OG_IMAGE, width: 1200, height: 630, alt: "Asmit Rajaramkar Books — Official eBook Store" }],
   },
   twitter: {
+    card: "summary_large_image",
     title: "Asmit Rajaramkar Books | Official eBook Store",
     description:
       "Discover and download premium eBooks by Asmit Rajaramkar — business, finance, personal development, fiction, and more.",
+    images: [OG_IMAGE],
   },
 };
 
