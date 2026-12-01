@@ -12,7 +12,7 @@ const subscriptionSchema = z.object({
 
 export async function POST(request: NextRequest) {
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
-  const { allowed, retryAfterMs } = rateLimit(ip, { limit: 5, windowMs: 60_000 });
+  const { allowed, retryAfterMs } = await rateLimit(ip, { limit: 5, windowMs: 60_000 });
   if (!allowed) {
     return NextResponse.json(
       { error: "Too many requests" },

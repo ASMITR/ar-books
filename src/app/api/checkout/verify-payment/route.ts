@@ -76,10 +76,22 @@ export async function POST(req: NextRequest) {
         _pendingOfferId: null,
       });
 
-      // ── Atomically increment coupon usageCount ──────────────────────────────
+      // ── Atomically increment coupon usageCount + record per-customer redemption
       if (order._pendingCouponId) {
         const couponRef = adminDb.collection("coupons").doc(order._pendingCouponId);
         tx.update(couponRef, { usageCount: FieldValue.increment(1) });
+
+        // Record per-customer redemption so create-order can enforce single-use
+        const couponRedemptionRef = adminDb.collection("couponRedemptions").doc();
+        tx.set(couponRedemptionRef, {
+          couponId: order._pendingCouponId,
+          couponCode: order.appliedDiscount?.couponCode ?? null,
+          customerId: order.customerId,
+          customerEmail: order.customerEmail,
+          orderId,
+          discountRupees: order.discountRupees,
+          redeemedAt: now,
+        });
       }
 
       // ── Atomically increment offer usageCount + record redemption ───────────

@@ -10,7 +10,7 @@ import {
   Settings, LogOut, Gift, Menu, X,
   ExternalLink, ChevronRight,
   Layers, Receipt, Sparkles,
-  UserCheck, ClipboardCheck,
+  UserCheck, ClipboardCheck, MessageSquare,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -29,6 +29,7 @@ const NAV: NavEntry[] = [
   { href: "/admin/series",     label: "Series",     icon: Layers    },
   { href: "/admin/categories", label: "Categories", icon: Tag       },
   { href: "/admin/articles",   label: "Articles",   icon: FileText  },
+  { href: "/admin/reviews",    label: "Reviews",    icon: MessageSquare },
   { section: "Commerce" },
   { href: "/admin/orders",    label: "Orders",           icon: Receipt    },
   { href: "/admin/payments",  label: "Payments",         icon: CreditCard },

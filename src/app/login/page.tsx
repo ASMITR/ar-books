@@ -89,9 +89,15 @@ export default function LoginPage() {
   const redirectAfterLogin = async () => {
     const params = new URLSearchParams(window.location.search);
     const next = params.get("next");
-    const me = await fetch("/api/auth/me").then((r) => r.json());
-    if (next && next.startsWith("/") && !next.startsWith("//")) window.location.href = next;
-    else window.location.href = me.role === "admin" ? "/admin/dashboard" : me.role === "author" ? "/author/dashboard" : "/account/dashboard";
+    if (next && next.startsWith("/") && !next.startsWith("//")) {
+      window.location.href = next;
+      return;
+    }
+    const me = await fetch("/api/auth/me", { cache: "no-store" }).then((r) => r.json());
+    window.location.href =
+      me.role === "admin" ? "/admin/dashboard"
+      : me.role === "author" ? "/author/dashboard"
+      : "/account/dashboard";
   };
 
   const applyLockout = (
@@ -114,19 +120,29 @@ export default function LoginPage() {
       const recaptchaToken = await getRecaptchaToken("login");
       const cred = await signInWithEmailAndPassword(getClientAuth(), data.email, data.password);
       const idToken = await getIdToken(cred.user);
-      await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken, recaptchaToken }) });
+      const loginRes = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken, recaptchaToken }) });
+      if (!loginRes.ok) {
+        const loginErr = await loginRes.json().catch(() => ({}));
+        throw new Error(loginErr.error ?? "Session creation failed");
+      }
       await fetch("/api/auth/record-success", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: data.email }) });
       setFailedAttempts(0); setLockoutUntilMs(null); setLockoutPermanent(false);
       await redirectAfterLogin();
-    } catch {
-      const failRes = await fetch("/api/auth/record-failed-attempt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: data.email }) });
-      const failStatus = await failRes.json();
-      applyLockout(failStatus, data.email);
-      if (!failStatus.blocked) {
-        const left = 5 - failStatus.attempts;
-        setError(failStatus.attempts === 2
-          ? "Incorrect password. 1 attempt left before a 24-hour lockout."
-          : `Invalid email or password. ${left} attempt${left !== 1 ? "s" : ""} left.`);
+    } catch (err) {
+      // Only record a failed attempt if Firebase itself rejected the credentials
+      const isFirebaseAuthError = err instanceof Error && (err.message.includes("auth/") || err.message.includes("wrong-password") || err.message.includes("user-not-found") || err.message.includes("invalid-credential"));
+      if (isFirebaseAuthError) {
+        const failRes = await fetch("/api/auth/record-failed-attempt", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: data.email }) });
+        const failStatus = await failRes.json();
+        applyLockout(failStatus, data.email);
+        if (!failStatus.blocked) {
+          const left = 5 - failStatus.attempts;
+          setError(failStatus.attempts === 2
+            ? "Incorrect password. 1 attempt left before a 24-hour lockout."
+            : `Invalid email or password. ${left} attempt${left !== 1 ? "s" : ""} left.`);
+        }
+      } else {
+        setError(err instanceof Error ? err.message : "Sign in failed. Please try again.");
       }
     } finally { setLoading(false); }
   };
@@ -141,7 +157,8 @@ export default function LoginPage() {
       const lockStatus = await lockRes.json();
       if (lockStatus.blocked) { applyLockout(lockStatus, email); return; }
       const idToken = await getIdToken(cred.user);
-      await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken, recaptchaToken }) });
+      const loginRes = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken, recaptchaToken }) });
+      if (!loginRes.ok) throw new Error("Session creation failed");
       await redirectAfterLogin();
     } catch { setError("Google sign-in failed. Please try again."); }
     finally { setLoading(false); }

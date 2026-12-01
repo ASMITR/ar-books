@@ -13,6 +13,7 @@ import {
   ShieldCheck, Download, ArrowRight, Zap,
   Users, List, Eye, Clock, Award, Layers, Tag,
 } from "lucide-react";
+import { ReviewsSection } from "@/components/book/ReviewsSection";
 import Link from "next/link";
 
 interface Props { params: Promise<{ slug: string }>; }
@@ -394,6 +395,9 @@ export default async function BookPage({ params }: Props) {
                   ))}
                 </div>
               </div>
+
+              {/* Reviews */}
+              <ReviewsSection bookId={book.id} />
 
             </div>
           </div>

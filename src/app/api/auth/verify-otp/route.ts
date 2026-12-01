@@ -23,7 +23,7 @@ function errMsg(e: unknown): string {
  */
 export async function POST(req: NextRequest) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
-  const { allowed, retryAfterMs } = rateLimit(ip, { limit: 20, windowMs: 60_000 });
+  const { allowed, retryAfterMs } = await rateLimit(ip, { limit: 20, windowMs: 60_000 });
   if (!allowed) {
     return NextResponse.json(
       { error: "Too many requests. Please wait a moment." },

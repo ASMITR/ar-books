@@ -357,3 +357,30 @@ export async function getOfferRedemptionCountByCustomer(
     .get();
   return snap.size;
 }
+
+// ─── Reviews ──────────────────────────────────────────────────────────────────
+type Review = import("@/types").Review;
+
+export async function getApprovedReviews(bookId: string): Promise<Review[]> {
+  const snap = await adminDb
+    .collection("reviews")
+    .where("bookId", "==", bookId)
+    .where("approved", "==", true)
+    .orderBy("createdAt", "desc")
+    .get();
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() } as Review));
+}
+
+export async function getUserReviewForBook(
+  customerId: string,
+  bookId: string
+): Promise<Review | null> {
+  const snap = await adminDb
+    .collection("reviews")
+    .where("bookId", "==", bookId)
+    .where("customerId", "==", customerId)
+    .limit(1)
+    .get();
+  if (snap.empty) return null;
+  return { id: snap.docs[0].id, ...snap.docs[0].data() } as Review;
+}

@@ -1,0 +1,28 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "couponRedemptions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "couponId",   "order": "ASCENDING" },
+        { "fieldPath": "customerId", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "offerRedemptions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "offerId",    "order": "ASCENDING" },
+        { "fieldPath": "customerId", "order": "ASCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "_rateLimits",
+      "fieldPath": "expireAt",
+      "indexes": [],
+      "ttl": true
+    }
+  ]
+}

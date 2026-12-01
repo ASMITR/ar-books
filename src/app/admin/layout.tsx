@@ -4,7 +4,7 @@ import { AdminSidebar } from "@/components/admin/AdminSidebar";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await getSessionUser();
-  if (!user || user.role !== "admin") redirect("/admin/login");
+  if (!user || user.role !== "admin") redirect("/login?next=/admin/dashboard");
 
   return (
     <div className="min-h-screen bg-[#F3F1ED] flex flex-col lg:flex-row lg:h-screen lg:overflow-hidden">

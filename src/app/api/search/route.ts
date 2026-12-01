@@ -4,7 +4,7 @@ import { rateLimit } from "@/lib/ratelimit";
 
 export async function GET(req: NextRequest) {
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
-  const { allowed, retryAfterMs } = rateLimit(ip, { limit: 30, windowMs: 60_000 });
+  const { allowed, retryAfterMs } = await rateLimit(ip, { limit: 30, windowMs: 60_000 });
   if (!allowed) {
     return NextResponse.json(
       { error: "Too many requests" },

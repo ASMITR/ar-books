@@ -407,6 +407,18 @@ export interface AuditLog {
   createdAt: string;
 }
 
+// ─── Review ──────────────────────────────────────────────────────────────────
+export interface Review {
+  id: string;
+  bookId: string;
+  customerId: string;
+  customerName: string;
+  rating: number;      // 1–5
+  body: string;
+  approved: boolean;
+  createdAt: string;
+}
+
 // ─── API Response ────────────────────────────────────────────────────────────
 export interface ApiResponse<T = unknown> {
   success: boolean;

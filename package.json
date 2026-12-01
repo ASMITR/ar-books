@@ -7,7 +7,8 @@
     "dev:clean": "rd /s /q .next 2>nul & next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "firebase:deploy:indexes": "firebase deploy --only firestore:indexes"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

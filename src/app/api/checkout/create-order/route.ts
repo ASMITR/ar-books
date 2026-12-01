@@ -108,6 +108,23 @@ export async function POST(req: NextRequest) {
 
       if (!couponSnap.empty) {
         const coupon = { id: couponSnap.docs[0].id, ...couponSnap.docs[0].data() } as Coupon;
+
+        // Per-customer single-use enforcement for legacy coupons
+        if (customerId !== "guest") {
+          const alreadyUsed = await adminDb
+            .collection("couponRedemptions")
+            .where("couponId", "==", coupon.id)
+            .where("customerId", "==", customerId)
+            .limit(1)
+            .get();
+          if (!alreadyUsed.empty) {
+            return NextResponse.json(
+              { success: false, error: "You have already used this coupon." },
+              { status: 422 }
+            );
+          }
+        }
+
         const result = validateCoupon(coupon, subtotalRupees);
         if (!result.valid) {
           return NextResponse.json({ success: false, error: result.error }, { status: 422 });
