@@ -13,6 +13,7 @@ import { adminDb } from "@/lib/firebase/admin";
 import { getSessionUser } from "@/lib/firebase/auth-server";
 import { validateCoupon, validateOffer } from "@/lib/discount";
 import { getOrdersByCustomer } from "@/lib/firebase/firestore";
+import { rateLimit } from "@/lib/ratelimit";
 import { z } from "zod";
 import type { Coupon, Offer } from "@/types";
 
@@ -24,6 +25,15 @@ const schema = z.object({
 });
 
 export async function POST(req: NextRequest) {
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const { allowed, retryAfterMs } = await rateLimit(ip, { limit: 20, windowMs: 60_000 });
+  if (!allowed) {
+    return NextResponse.json(
+      { success: false, error: "Too many requests" },
+      { status: 429, headers: { "Retry-After": String(Math.ceil(retryAfterMs / 1000)) } }
+    );
+  }
+
   try {
     let body: unknown;
     try { body = await req.json(); } catch {

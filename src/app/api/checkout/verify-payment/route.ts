@@ -4,6 +4,7 @@ import { adminDb } from "@/lib/firebase/admin";
 import { FieldValue } from "firebase-admin/firestore";
 import { verifyPaymentSignature } from "@/lib/razorpay";
 import { sendOrderConfirmation } from "@/lib/email";
+import { rateLimit } from "@/lib/ratelimit";
 import { z } from "zod";
 import type { Order } from "@/types";
 
@@ -22,6 +23,15 @@ const schema = z.object({
 });
 
 export async function POST(req: NextRequest) {
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const { allowed, retryAfterMs } = await rateLimit(ip, { limit: 10, windowMs: 60_000 });
+  if (!allowed) {
+    return NextResponse.json(
+      { success: false, error: "Too many requests" },
+      { status: 429, headers: { "Retry-After": String(Math.ceil(retryAfterMs / 1000)) } }
+    );
+  }
+
   try {
     let body: unknown;
     try {

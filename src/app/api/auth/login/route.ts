@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebase/admin";
 import { rateLimit } from "@/lib/ratelimit";
-import { verifyRecaptcha } from "@/lib/recaptcha";
+import { getLockoutStatus, recordSuccessfulLogin } from "@/lib/auth/lockout";
 
 function sanitizeLog(value: string): string {
   return value.replace(/[\r\n]/g, "_");
@@ -25,15 +25,20 @@ export async function POST(req: NextRequest) {
     const { idToken, recaptchaToken } = await req.json();
     if (!idToken) return NextResponse.json({ error: "Missing token" }, { status: 400 });
 
-    if (recaptchaToken) {
-      const captchaOk = await verifyRecaptcha(recaptchaToken, 0.5);
-      if (!captchaOk) {
-        return NextResponse.json({ error: "reCAPTCHA verification failed" }, { status: 403 });
-      }
-    }
-
     const decoded = await adminAuth.verifyIdToken(idToken);
     const userRecord = await adminAuth.getUser(decoded.uid);
+
+    // ── Email-based lockout check (covers both email/password and Google) ─────
+    const email = userRecord.email;
+    if (email) {
+      const lockStatus = await getLockoutStatus(email);
+      if (lockStatus.blocked) {
+        return NextResponse.json(
+          { error: lockStatus.permanent ? "Account permanently blocked. Contact support." : "Account temporarily locked. Try again later.", lockout: lockStatus },
+          { status: 403 }
+        );
+      }
+    }
 
     const expiresIn = 60 * 60 * 24 * 7 * 1000; // 7 days
     const sessionCookie = await adminAuth.createSessionCookie(idToken, { expiresIn });
@@ -74,6 +79,9 @@ export async function POST(req: NextRequest) {
         ).catch(() => {});
       }
     }
+
+    // ── Reset lockout counter on successful login ─────────────────────────
+    if (email) await recordSuccessfulLogin(email).catch(() => {});
 
     const res = NextResponse.json({ success: true });
     res.cookies.set("session", sessionCookie, {

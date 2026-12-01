@@ -1,9 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebase/admin";
+import { rateLimit } from "@/lib/ratelimit";
 import cloudinary from "@/lib/cloudinary";
 
 export async function GET(req: NextRequest) {
   try {
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+    const { allowed, retryAfterMs } = await rateLimit(ip, { limit: 30, windowMs: 60_000 });
+    if (!allowed) {
+      return NextResponse.json(
+        { error: "Too many requests" },
+        { status: 429, headers: { "Retry-After": String(Math.ceil(retryAfterMs / 1000)) } }
+      );
+    }
+
     const bookId = req.nextUrl.searchParams.get("bookId");
     if (!bookId || !/^[a-zA-Z0-9_-]{1,128}$/.test(bookId)) {
       return NextResponse.json({ error: "Missing bookId" }, { status: 400 });

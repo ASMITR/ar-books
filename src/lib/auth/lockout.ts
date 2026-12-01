@@ -2,17 +2,13 @@ import { adminDb } from "@/lib/firebase/admin";
 
 // ─── Lockout Rules ────────────────────────────────────────────────────────────
 //  Attempt 1–2  → show error, no delay
-//  Attempt 3    → 24-hour lockout
-//  Attempt 4    → 24-hour lockout (timer resets each new violation)
-//  Attempt 5+   → permanent block (only admin can lift it)
-
-const LOCKOUT_24H_MS = 24 * 60 * 60 * 1000;
+//  Attempt 3+   → permanent block (only admin can lift it)
 
 export interface LockoutRecord {
   email: string;
   attempts: number;           // total failed attempts ever
-  lockedUntil: string | null; // ISO — null means no timed lock
-  permanent: boolean;         // true when attempt >= 5
+  lockedUntil: string | null; // always null now — kept for schema compat
+  permanent: boolean;         // true when attempts >= 3
   lastAttemptAt: string;
   unlockedAt?: string;        // audit — when admin last unlocked
 }
@@ -79,10 +75,8 @@ export async function recordFailedAttempt(email: string): Promise<LockoutStatus>
     let lockedUntil: string | null = null;
     let permanent = false;
 
-    if (attempts >= 5) {
+    if (attempts >= 3) {
       permanent = true;
-    } else if (attempts >= 3) {
-      lockedUntil = new Date(Date.now() + LOCKOUT_24H_MS).toISOString();
     }
 
     const record: LockoutRecord = {

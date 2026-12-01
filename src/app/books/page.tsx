@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   description: "Browse all eBooks by Asmit Rajaramkar.",
 };
 
-export const revalidate = 300;
+export const revalidate = 0;
 
 interface FilterParams { category?: string; q?: string; sort?: string; }
 

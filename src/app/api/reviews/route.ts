@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebase/admin";
 import { getSessionUser } from "@/lib/firebase/auth-server";
 import { getApprovedReviews, getUserReviewForBook, getEntitlementsByCustomer } from "@/lib/firebase/firestore";
+import { rateLimit } from "@/lib/ratelimit";
 import { z } from "zod";
 
 const reviewSchema = z.object({
@@ -21,6 +22,15 @@ export async function GET(req: NextRequest) {
 
 // POST /api/reviews  — authenticated, one review per purchased book
 export async function POST(req: NextRequest) {
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const { allowed, retryAfterMs } = await rateLimit(ip, { limit: 10, windowMs: 60_000 });
+  if (!allowed) {
+    return NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429, headers: { "Retry-After": String(Math.ceil(retryAfterMs / 1000)) } }
+    );
+  }
+
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "UNAUTHENTICATED" }, { status: 401 });
 

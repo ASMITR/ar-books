@@ -41,7 +41,7 @@ export default async function AdminDashboardPage() {
     adminDb.collection("orders").where("paymentStatus", "==", "pending").select().get(),
     adminDb.collection("orders").where("paymentStatus", "==", "refunded").select("totalRupees").get(),
     adminDb.collection("orders").orderBy("createdAt", "desc").limit(8).get(),
-    adminDb.collection("users").select().get(),
+    adminDb.collection("users").where("emailVerified", "==", true).select().get(),
   ]);
 
   const publishedBooks = publishedSnap.size;
@@ -204,7 +204,7 @@ export default async function AdminDashboardPage() {
                 {[
                   { label: "Published books", value: publishedBooks     },
                   { label: "Draft books",      value: draftBooks         },
-                  { label: "Total customers",  value: customersSnap.size },
+                  { label: "Verified customers", value: customersSnap.size },
                   { label: "Total orders",     value: totalOrders        },
                 ].map(({ label, value }) => (
                   <div key={label} className="flex justify-between items-center">

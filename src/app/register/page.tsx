@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -17,7 +17,6 @@ import { getClientAuth } from "@/lib/firebase/client";
 import { registerSchema, type RegisterInput } from "@/lib/validations";
 import { Eye, EyeOff, ArrowRight, Gift, Mail, RotateCcw } from "lucide-react";
 import PasswordRules from "@/components/auth/PasswordRules";
-import { useGoogleReCaptcha } from "react-google-recaptcha-v3";
 
 const GoogleIcon = () => (
   <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
@@ -112,12 +111,6 @@ function OtpInput({ value, onChange, disabled }: { value: string; onChange: (v: 
 export default function RegisterPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { executeRecaptcha } = useGoogleReCaptcha();
-
-  const getRecaptchaToken = useCallback(async (action: string) => {
-    if (!executeRecaptcha) return null;
-    return executeRecaptcha(action);
-  }, [executeRecaptcha]);
 
   // ── Shared state ──────────────────────────────────────────────────────────
   const [step, setStep] = useState<"form" | "otp">("form");
@@ -173,11 +166,10 @@ export default function RegisterPage() {
     setLoading(true);
     setError(null);
     try {
-      const recaptchaToken = await getRecaptchaToken("register");
       const res = await fetch("/api/auth/send-otp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: data.email, name: data.displayName, recaptchaToken }),
+        body: JSON.stringify({ email: data.email, name: data.displayName }),
       });
       const json = await res.json();
       if (!res.ok) {

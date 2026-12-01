@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useForm } from "react-hook-form";
@@ -13,8 +13,7 @@ import {
 } from "firebase/auth";
 import { getClientAuth } from "@/lib/firebase/client";
 import { loginSchema, type LoginInput } from "@/lib/validations";
-import { Eye, EyeOff, Lock, AlertTriangle, ArrowRight } from "lucide-react";
-import { useGoogleReCaptcha } from "react-google-recaptcha-v3";
+import { Eye, EyeOff, Lock, ArrowRight } from "lucide-react";
 
 const GoogleIcon = () => (
   <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
@@ -24,29 +23,6 @@ const GoogleIcon = () => (
     <path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 0 0 .957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z" fill="#EA4335"/>
   </svg>
 );
-
-function useCountdown(targetMs: number | null) {
-  const [remaining, setRemaining] = useState(0);
-  useEffect(() => {
-    if (!targetMs || targetMs <= 0) { setRemaining(0); return; }
-    const calc = () => Math.max(0, targetMs - Date.now());
-    setRemaining(calc());
-    const id = setInterval(() => {
-      const left = calc();
-      setRemaining(left);
-      if (left === 0) clearInterval(id);
-    }, 1000);
-    return () => clearInterval(id);
-  }, [targetMs]);
-  const h = Math.floor(remaining / 3_600_000);
-  const m = Math.floor((remaining % 3_600_000) / 60_000);
-  const s = Math.floor((remaining % 60_000) / 1_000);
-  const formatted =
-    remaining === 0 ? "" :
-    h > 0 ? `${h}h ${String(m).padStart(2,"0")}m ${String(s).padStart(2,"0")}s` :
-    m > 0 ? `${m}m ${String(s).padStart(2,"0")}s` : `${s}s`;
-  return { remaining, formatted, expired: remaining === 0 };
-}
 
 const Field = ({
   id, label, error, children,
@@ -69,22 +45,10 @@ export default function LoginPage() {
   const [error, setError]     = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [lockoutPermanent, setLockoutPermanent] = useState(false);
-  const [lockoutUntilMs, setLockoutUntilMs]     = useState<number | null>(null);
   const [failedAttempts, setFailedAttempts]      = useState(0);
   const [lockedEmail, setLockedEmail]            = useState("");
-  const countdown = useCountdown(lockoutUntilMs);
-  const { executeRecaptcha } = useGoogleReCaptcha();
-
-  const getRecaptchaToken = useCallback(async (action: string) => {
-    if (!executeRecaptcha) return null;
-    return executeRecaptcha(action);
-  }, [executeRecaptcha]);
 
   const { register, handleSubmit, formState: { errors } } = useForm<LoginInput>({ resolver: zodResolver(loginSchema) });
-
-  useEffect(() => {
-    if (lockoutUntilMs && countdown.expired) { setLockoutUntilMs(null); setError(null); }
-  }, [countdown.expired, lockoutUntilMs]);
 
   const redirectAfterLogin = async () => {
     const params = new URLSearchParams(window.location.search);
@@ -106,8 +70,7 @@ export default function LoginPage() {
   ) => {
     setFailedAttempts(status.attempts);
     setLockedEmail(email);
-    if (status.permanent) { setLockoutPermanent(true); setLockoutUntilMs(null); }
-    else if (status.lockedUntil && status.remainingMs > 0) { setLockoutPermanent(false); setLockoutUntilMs(Date.now() + status.remainingMs); }
+    if (status.blocked) setLockoutPermanent(true);
   };
 
   const onSubmit = async (data: LoginInput) => {
@@ -117,16 +80,19 @@ export default function LoginPage() {
 
     setLoading(true); setError(null);
     try {
-      const recaptchaToken = await getRecaptchaToken("login");
       const cred = await signInWithEmailAndPassword(getClientAuth(), data.email, data.password);
       const idToken = await getIdToken(cred.user);
-      const loginRes = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken, recaptchaToken }) });
+      const loginRes = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken }) });
       if (!loginRes.ok) {
         const loginErr = await loginRes.json().catch(() => ({}));
+        if (loginRes.status === 403 && loginErr.lockout) {
+          applyLockout(loginErr.lockout, data.email);
+          return;
+        }
         throw new Error(loginErr.error ?? "Session creation failed");
       }
       await fetch("/api/auth/record-success", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: data.email }) });
-      setFailedAttempts(0); setLockoutUntilMs(null); setLockoutPermanent(false);
+      setFailedAttempts(0); setLockoutPermanent(false);
       await redirectAfterLogin();
     } catch (err) {
       // Only record a failed attempt if Firebase itself rejected the credentials
@@ -136,9 +102,9 @@ export default function LoginPage() {
         const failStatus = await failRes.json();
         applyLockout(failStatus, data.email);
         if (!failStatus.blocked) {
-          const left = 5 - failStatus.attempts;
-          setError(failStatus.attempts === 2
-            ? "Incorrect password. 1 attempt left before a 24-hour lockout."
+          const left = 2 - failStatus.attempts;
+          setError(failStatus.attempts === 1
+            ? "Incorrect password. 1 attempt left before your account is permanently locked."
             : `Invalid email or password. ${left} attempt${left !== 1 ? "s" : ""} left.`);
         }
       } else {
@@ -150,21 +116,27 @@ export default function LoginPage() {
   const handleGoogle = async () => {
     setLoading(true); setError(null);
     try {
-      const recaptchaToken = await getRecaptchaToken("google_login");
       const cred = await signInWithPopup(getClientAuth(), new GoogleAuthProvider());
-      const email = cred.user.email ?? "";
-      const lockRes = await fetch("/api/auth/check-lockout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
-      const lockStatus = await lockRes.json();
-      if (lockStatus.blocked) { applyLockout(lockStatus, email); return; }
       const idToken = await getIdToken(cred.user);
-      const loginRes = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken, recaptchaToken }) });
-      if (!loginRes.ok) throw new Error("Session creation failed");
+      const loginRes = await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken }) });
+      if (!loginRes.ok) {
+        const loginErr = await loginRes.json().catch(() => ({}));
+        if (loginRes.status === 403 && loginErr.lockout) {
+          applyLockout(loginErr.lockout, cred.user.email ?? "");
+          return;
+        }
+        throw new Error(loginErr.error ?? "Session creation failed");
+      }
       await redirectAfterLogin();
-    } catch { setError("Google sign-in failed. Please try again."); }
+    } catch (err) {
+      if (err instanceof Error && err.message !== "Session creation failed") {
+        setError("Google sign-in failed. Please try again.");
+      }
+    }
     finally { setLoading(false); }
   };
 
-  const isLocked = lockoutPermanent || (lockoutUntilMs !== null && !countdown.expired);
+  const isLocked = lockoutPermanent;
 
   return (
     <div className="min-h-screen flex bg-[#FAFAF7]">
@@ -239,18 +211,7 @@ export default function LoginPage() {
               <div>
                 <p className="text-[13px] font-body font-semibold text-[#E53935]">Account blocked</p>
                 <p className="text-[12px] font-body text-[#888] mt-0.5 leading-relaxed">Too many failed attempts. Contact support to regain access.</p>
-              </div>
-            </div>
-          )}
-
-          {/* Timed lockout */}
-          {!lockoutPermanent && lockoutUntilMs !== null && !countdown.expired && (
-            <div className="bg-[#FFFBEB] border border-[#FFC928]/40 rounded-xl p-4 mb-6 flex gap-3 items-start">
-              <AlertTriangle size={16} className="text-[#D4A017] shrink-0 mt-0.5" />
-              <div className="flex-1 min-w-0">
-                <p className="text-[13px] font-body font-semibold text-[#111]">Account temporarily locked</p>
-                <p className="text-[12px] font-body text-[#888] mt-0.5">Try again in <span className="font-bold text-[#111] tabular-nums">{countdown.formatted}</span></p>
-                <p className="text-[11px] font-body text-[#bbb] mt-1">{lockedEmail} · {failedAttempts}/5 attempts</p>
+                <p className="text-[11px] font-body text-[#bbb] mt-1">{lockedEmail}</p>
               </div>
             </div>
           )}
@@ -325,10 +286,10 @@ export default function LoginPage() {
 
             {failedAttempts > 0 && !isLocked && (
               <div className="flex items-center gap-1.5">
-                {Array.from({ length: 5 }).map((_, i) => (
+                {Array.from({ length: 3 }).map((_, i) => (
                   <div key={i} className={`h-1 flex-1 rounded-full transition-colors ${i < failedAttempts ? "bg-[#E53935]" : "bg-[#E8E4DF]"}`} />
                 ))}
-                <span className="text-[11px] font-body text-[#bbb] ml-1 shrink-0">{failedAttempts}/5</span>
+                <span className="text-[11px] font-body text-[#bbb] ml-1 shrink-0">{failedAttempts}/3</span>
               </div>
             )}
 
@@ -344,13 +305,6 @@ export default function LoginPage() {
           <p className="text-center text-[13px] font-body text-[#999] mt-6">
             Don&apos;t have an account?{" "}
             <Link href="/register" className="text-[#203A2B] font-semibold hover:text-[#789185] transition-colors">Create one free</Link>
-          </p>
-
-          <p className="text-center text-[11px] font-body text-[#bbb] mt-3 leading-relaxed">
-            Protected by reCAPTCHA &mdash;{" "}
-            <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="underline hover:text-[#789185] transition-colors">Privacy</a>
-            {" "}&amp;{" "}
-            <a href="https://policies.google.com/terms" target="_blank" rel="noopener noreferrer" className="underline hover:text-[#789185] transition-colors">Terms</a>
           </p>
 
         </div>

@@ -1,16 +1,19 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { adminAuth } from "@/lib/firebase/admin";
 import { sendEmailVerificationLink } from "@/lib/email";
 import { getSessionUser } from "@/lib/firebase/auth-server";
+import { rateLimit } from "@/lib/ratelimit";
 
-/**
- * POST /api/auth/send-verification
- *
- * Generates a Firebase email verification link via Admin SDK and sends it
- * through Resend with the branded AR Books template.
- * Requires the user to be logged in (reads their session cookie).
- */
-export async function POST() {
+export async function POST(req: NextRequest) {
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const { allowed, retryAfterMs } = await rateLimit(ip, { limit: 5, windowMs: 60_000 });
+  if (!allowed) {
+    return NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429, headers: { "Retry-After": String(Math.ceil(retryAfterMs / 1000)) } }
+    );
+  }
+
   try {
     const sessionUser = await getSessionUser();
     if (!sessionUser) {

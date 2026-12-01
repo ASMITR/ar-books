@@ -61,10 +61,11 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       updatedAt: new Date().toISOString(),
     });
 
-    revalidateTag("books", { expire: 0 });
+    revalidateTag("books", "max");
     // Also revalidate the specific book page so the render cache is busted
     // immediately — not just the data cache.
-    if (slug) revalidatePath(`/books/${slug}`);
+    if (slug) revalidatePath(`/books/${slug}`, "page");
+    revalidatePath("/books", "page");
 
     return NextResponse.json({ success: true });
   } catch (err: unknown) {
@@ -121,7 +122,8 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
     // Hard-delete the book document itself
     batch.delete(adminDb.collection("books").doc(id));
     await batch.commit();
-    revalidateTag("books", { expire: 0 });
+    revalidateTag("books", "max");
+    revalidatePath("/books", "page");
     return NextResponse.json({ success: true });
   } catch (err: unknown) {
     if (err instanceof Error && (err.message === "UNAUTHENTICATED" || err.message === "FORBIDDEN")) {

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminDb } from "@/lib/firebase/admin";
 import { requireAuthenticatedUser } from "@/lib/firebase/auth-server";
+import { rateLimit } from "@/lib/ratelimit";
 import cloudinary from "@/lib/cloudinary";
 
 function isValidId(value: string): boolean {
@@ -13,6 +14,15 @@ function sanitizeLog(value: string): string {
 
 export async function GET(req: NextRequest) {
   try {
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+    const { allowed, retryAfterMs } = await rateLimit(ip, { limit: 20, windowMs: 60_000 });
+    if (!allowed) {
+      return NextResponse.json(
+        { error: "Too many requests" },
+        { status: 429, headers: { "Retry-After": String(Math.ceil(retryAfterMs / 1000)) } }
+      );
+    }
+
     const user = await requireAuthenticatedUser();
     const bookId = req.nextUrl.searchParams.get("bookId");
     if (!bookId || !isValidId(bookId)) {
