@@ -1,18 +1,75 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import {
-  updatePassword, reauthenticateWithCredential, reauthenticateWithPopup,
-  EmailAuthProvider, GoogleAuthProvider, deleteUser,
+  updatePassword, reauthenticateWithCredential,
+  EmailAuthProvider, deleteUser,
 } from "firebase/auth";
 import {
   Eye, EyeOff, Trash2, Shield, CheckCircle2, XCircle,
-  Lock, X, Check, Loader2, ShieldCheck,
+  Lock, X, Check, Loader2, ShieldCheck, RotateCcw,
 } from "lucide-react";
 import PasswordRules from "@/components/auth/PasswordRules";
 
 const inputCls = "w-full bg-[#F5F2EE] border border-black/[0.08] px-4 py-3 text-[13.5px] font-body text-[#111] placeholder:text-[#C0BBB3] focus:outline-none focus:border-[#203A2B] focus:bg-white focus:ring-2 focus:ring-[#203A2B]/8 transition-all rounded-xl";
+
+const RESEND_COOLDOWN_S = 60;
+
+// ── 6-box OTP input ───────────────────────────────────────────────────────────
+function OtpInput({ value, onChange, disabled }: { value: string; onChange: (v: string) => void; disabled: boolean }) {
+  const inputs = useRef<(HTMLInputElement | null)[]>([]);
+  const digits = value.padEnd(6, " ").slice(0, 6).split("");
+
+  const focus = (i: number) => inputs.current[i]?.focus();
+
+  const handleKey = (i: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Backspace") {
+      e.preventDefault();
+      if (digits[i].trim() !== "") {
+        const next = [...digits]; next[i] = " "; onChange(next.join("").trimEnd());
+      } else if (i > 0) {
+        const next = [...digits]; next[i - 1] = " "; onChange(next.join("").trimEnd()); focus(i - 1);
+      }
+    }
+  };
+
+  const handleChange = (i: number, e: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = e.target.value.replace(/\D/g, "").slice(-1);
+    if (!raw) return;
+    const next = [...digits]; next[i] = raw; onChange(next.join("").replace(/ /g, ""));
+    if (i < 5) focus(i + 1);
+  };
+
+  const handlePaste = (e: React.ClipboardEvent) => {
+    e.preventDefault();
+    const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 6);
+    onChange(pasted);
+    focus(Math.min(pasted.length, 5));
+  };
+
+  return (
+    <div className="flex gap-2 justify-center">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <input
+          key={i}
+          ref={(el) => { inputs.current[i] = el; }}
+          type="text"
+          inputMode="numeric"
+          pattern="\d"
+          maxLength={1}
+          value={digits[i].trim()}
+          onChange={(e) => handleChange(i, e)}
+          onKeyDown={(e) => handleKey(i, e)}
+          onPaste={handlePaste}
+          disabled={disabled}
+          className="w-11 h-14 text-center text-[22px] font-bold font-body text-[#080808] bg-[#F5F2EE] border-2 border-black/[0.08] rounded-xl focus:outline-none focus:border-red-400 focus:bg-white transition-all disabled:opacity-50"
+          aria-label={`Digit ${i + 1}`}
+        />
+      ))}
+    </div>
+  );
+}
 
 export default function SecurityPage() {
   const { user } = useAuth();
@@ -27,25 +84,95 @@ export default function SecurityPage() {
 
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deletePassword, setDeletePassword]   = useState("");
-  const [deleteEmail, setDeleteEmail]         = useState("");
   const [showDeletePw, setShowDeletePw]       = useState(false);
   const [deleteError, setDeleteError]         = useState<string | null>(null);
   const [deleteLoading, setDeleteLoading]     = useState(false);
 
+  // OTP state — used only for Google users on account deletion
+  const [deleteOtp, setDeleteOtp]           = useState("");
+  const [otpSending, setOtpSending]         = useState(false);
+  const [otpSent, setOtpSent]               = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
+
   const isGoogleUser = user?.providerData.some((p) => p.providerId === "google.com") ?? false;
+
+  // Countdown ticker for OTP resend
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const id = setTimeout(() => setResendCooldown((s) => s - 1), 1000);
+    return () => clearTimeout(id);
+  }, [resendCooldown]);
+
+  // Send (or re-send) an OTP to the user's email for account deletion confirmation
+  const sendDeleteOtp = async () => {
+    if (!user?.email || !user?.displayName) return;
+    setOtpSending(true); setDeleteError(null);
+    try {
+      const res = await fetch("/api/auth/send-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: user.email, name: user.displayName || "there" }),
+      });
+      const json = await res.json();
+      if (!res.ok) { setDeleteError(json.error ?? "Could not send verification code. Please try again."); return; }
+      setOtpSent(true);
+      setDeleteOtp("");
+      setResendCooldown(RESEND_COOLDOWN_S);
+    } catch {
+      setDeleteError("Could not send verification code. Please try again.");
+    } finally { setOtpSending(false); }
+  };
 
   const handleChangePassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user?.email) return;
+    if (!user) {
+      setPwError("You must be signed in to change your password. Please refresh the page.");
+      return;
+    }
+    if (!user.email) {
+      setPwError("No email address is associated with this account.");
+      return;
+    }
+    if (!currentPw) {
+      setPwError("Please enter your current password.");
+      return;
+    }
+    if (!newPw || newPw.length < 8) {
+      setPwError("New password must be at least 8 characters.");
+      return;
+    }
+    if (newPw.length > 250) {
+      setPwError("New password must be at most 250 characters.");
+      return;
+    }
+    if (currentPw === newPw) {
+      setPwError("New password must be different from your current password.");
+      return;
+    }
+
     setPwLoading(true); setPwError(null); setPwSuccess(false);
     try {
       const cred = EmailAuthProvider.credential(user.email, currentPw);
       await reauthenticateWithCredential(user, cred);
       await updatePassword(user, newPw);
       setPwSuccess(true); setCurrentPw(""); setNewPw("");
-      setTimeout(() => setPwSuccess(false), 4000);
-    } catch { setPwError("Failed to change password. Check your current password and try again."); }
-    finally { setPwLoading(false); }
+      setTimeout(() => setPwSuccess(false), 5000);
+    } catch (err: unknown) {
+      const code = (err as { code?: string })?.code ?? "";
+      if (code === "auth/wrong-password" || code === "auth/invalid-credential") {
+        setPwError("Current password is incorrect. Please try again.");
+      } else if (code === "auth/requires-recent-login") {
+        setPwError("Your session has expired. Please sign out and sign back in, then try again.");
+      } else if (code === "auth/too-many-requests") {
+        setPwError("Too many attempts. Please wait a few minutes and try again.");
+      } else if (code === "auth/weak-password") {
+        setPwError("New password is too weak. Please choose a stronger password.");
+      } else if (code === "auth/network-request-failed") {
+        setPwError("Network error. Check your connection and try again.");
+      } else {
+        setPwError("Failed to change password. Please try again.");
+      }
+    } finally { setPwLoading(false); }
   };
 
   const handleResendVerification = async () => {
@@ -61,7 +188,9 @@ export default function SecurityPage() {
 
   const closeDeleteModal = () => {
     if (deleteLoading) return;
-    setShowDeleteModal(false); setDeletePassword(""); setDeleteEmail(""); setDeleteError(null);
+    setShowDeleteModal(false);
+    setDeletePassword(""); setDeleteError(null);
+    setDeleteOtp(""); setOtpSent(false); setResendCooldown(0);
   };
 
   const handleDeleteAccount = async (e: React.FormEvent) => {
@@ -70,25 +199,35 @@ export default function SecurityPage() {
     setDeleteLoading(true); setDeleteError(null);
     try {
       if (isGoogleUser) {
-        if (deleteEmail.trim().toLowerCase() !== user.email.toLowerCase()) {
-          setDeleteError("Email address doesn't match. Please try again.");
+        // Verify OTP first
+        if (deleteOtp.length !== 6) {
+          setDeleteError("Please enter the 6-digit verification code.");
           setDeleteLoading(false); return;
         }
-        await reauthenticateWithPopup(user, new GoogleAuthProvider());
+        const verifyRes = await fetch("/api/auth/verify-otp", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: user.email, otp: deleteOtp }),
+        });
+        const verifyJson = await verifyRes.json();
+        if (!verifyRes.ok) {
+          setDeleteError(verifyJson.error ?? "Incorrect code. Please try again.");
+          setDeleteLoading(false); return;
+        }
       } else {
         const cred = EmailAuthProvider.credential(user.email, deletePassword);
         await reauthenticateWithCredential(user, cred);
       }
       const res = await fetch("/api/account/delete", { method: "DELETE" });
       if (!res.ok) { const b = await res.json().catch(() => ({})); throw new Error(b?.error ?? "Server error"); }
-      try { await deleteUser(user); } catch { /* already deleted */ }
+      try { await deleteUser(user); } catch { /* already deleted server-side */ }
       await fetch("/api/auth/logout", { method: "POST" });
       window.location.href = "/?account=deleted";
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      if (msg.includes("auth/wrong-password") || msg.includes("auth/invalid-credential")) setDeleteError("Incorrect password. Please try again.");
-      else if (msg.includes("auth/too-many-requests")) setDeleteError("Too many attempts. Please wait a few minutes.");
-      else if (msg.includes("auth/popup-closed-by-user")) setDeleteError("Sign-in popup was closed. Please try again.");
+      const code = (err as { code?: string })?.code ?? "";
+      const msg  = err instanceof Error ? err.message : String(err);
+      if (code === "auth/wrong-password" || code === "auth/invalid-credential") setDeleteError("Incorrect password. Please try again.");
+      else if (code === "auth/too-many-requests") setDeleteError("Too many attempts. Please wait a few minutes.");
       else setDeleteError(msg || "Failed to delete account. Please try again.");
     } finally { setDeleteLoading(false); }
   };
@@ -157,17 +296,27 @@ export default function SecurityPage() {
           </div>
           <h2 className="font-heading text-[14px] font-semibold text-[#111]">Change Password</h2>
         </div>
+        {isGoogleUser ? (
+          <div className="px-5 sm:px-6 py-5 max-w-lg">
+            <p className="text-[13px] font-body text-[#888] leading-relaxed">
+              Your account uses Google Sign-In. Password management is handled by Google — you can update your password in your{" "}
+              <a href="https://myaccount.google.com/security" target="_blank" rel="noopener noreferrer" className="text-[#203A2B] underline underline-offset-2 hover:text-[#789185]">
+                Google Account settings
+              </a>.
+            </p>
+          </div>
+        ) : (
         <form onSubmit={handleChangePassword} className="px-5 sm:px-6 py-5 flex flex-col gap-4 max-w-lg">
           <div className="flex flex-col gap-1.5">
             <label className="text-[10.5px] font-body font-bold uppercase tracking-[0.12em] text-[#999]">Current Password</label>
             <input type="password" value={currentPw} onChange={(e) => setCurrentPw(e.target.value)}
-              required className={inputCls} placeholder="Your current password" />
+              className={inputCls} placeholder="Your current password" />
           </div>
           <div className="flex flex-col gap-1.5">
             <label className="text-[10.5px] font-body font-bold uppercase tracking-[0.12em] text-[#999]">New Password</label>
             <div className="relative">
               <input type={showPw ? "text" : "password"} value={newPw} onChange={(e) => setNewPw(e.target.value)}
-                required minLength={8} className={`${inputCls} pr-11`} placeholder="At least 8 characters" />
+                minLength={8} maxLength={250} className={`${inputCls} pr-11`} placeholder="At least 8 characters" />
               <button type="button" onClick={() => setShowPw(v => !v)} tabIndex={-1}
                 className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#C0BBB3] hover:text-[#555] transition-colors">
                 {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -195,6 +344,7 @@ export default function SecurityPage() {
             {pwLoading ? "Updating…" : "Update Password"}
           </button>
         </form>
+        )}
       </div>
 
       {/* ── Danger zone ─────────────────────────────────────────────────── */}
@@ -210,7 +360,7 @@ export default function SecurityPage() {
             Permanently delete your account and all associated data — including orders, downloads, and your library.
             <strong className="text-red-500 font-semibold"> This cannot be undone.</strong>
           </p>
-          <button onClick={() => setShowDeleteModal(true)}
+          <button onClick={() => { setShowDeleteModal(true); if (isGoogleUser) sendDeleteOtp(); }}
             className="w-full sm:w-fit inline-flex items-center justify-center gap-2 text-[11px] font-body font-bold uppercase tracking-[0.1em] border border-red-300 text-red-500 px-5 py-2.5 rounded-xl hover:bg-red-500 hover:text-white hover:border-red-500 transition-colors">
             <Trash2 size={13} /> Delete My Account
           </button>
@@ -241,11 +391,39 @@ export default function SecurityPage() {
               </p>
 
               {isGoogleUser ? (
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-[10.5px] font-body font-bold uppercase tracking-[0.12em] text-[#999]">Type your email to confirm</label>
-                  <input type="email" value={deleteEmail} onChange={(e) => setDeleteEmail(e.target.value)}
-                    required autoComplete="email" placeholder={user?.email ?? "your@email.com"} className={inputCls} />
-                  <p className="text-[11px] font-body text-[#B8B3AB]">You&apos;ll be asked to sign in with Google to confirm.</p>
+                <div className="flex flex-col gap-4">
+                  {/* Loading spinner while sending */}
+                  {otpSending && !otpSent && (
+                    <div className="flex items-center justify-center gap-2 py-4 text-[13px] font-body text-[#888]">
+                      <Loader2 size={14} className="animate-spin" /> Sending verification code…
+                    </div>
+                  )}
+                  {/* OTP input — shown once code has been sent */}
+                  {otpSent && (
+                    <>
+                      <p className="text-[12px] font-body text-[#888] text-center leading-relaxed">
+                        A 6-digit code was sent to<br />
+                        <span className="font-semibold text-[#111]">{user?.email}</span>
+                      </p>
+                      <OtpInput value={deleteOtp} onChange={setDeleteOtp} disabled={deleteLoading || otpSending} />
+                      <div className="text-center">
+                        {resendCooldown > 0 ? (
+                          <p className="text-[12px] font-body text-[#999]">
+                            Resend in <span className="font-semibold text-[#555]">{resendCooldown}s</span>
+                          </p>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={sendDeleteOtp}
+                            disabled={otpSending || deleteLoading}
+                            className="text-[12px] font-body text-[#555] hover:text-[#111] transition-colors flex items-center gap-1.5 mx-auto disabled:opacity-50"
+                          >
+                            <RotateCcw size={12} /> Resend code
+                          </button>
+                        )}
+                      </div>
+                    </>
+                  )}
                 </div>
               ) : (
                 <div className="flex flex-col gap-1.5">
@@ -274,7 +452,7 @@ export default function SecurityPage() {
                   className="flex-1 border border-black/[0.08] text-[12px] font-body font-bold uppercase tracking-[0.08em] text-[#555] px-4 py-3 rounded-xl hover:bg-[#F5F2EE] transition-colors disabled:opacity-50">
                   Cancel
                 </button>
-                <button type="submit" disabled={deleteLoading || (isGoogleUser ? !deleteEmail : !deletePassword)}
+                <button type="submit" disabled={deleteLoading || (isGoogleUser ? (deleteOtp.length !== 6 || !otpSent) : !deletePassword)}
                   className="flex-1 bg-red-500 text-white text-[12px] font-body font-bold uppercase tracking-[0.08em] px-4 py-3 rounded-xl hover:bg-red-600 transition-colors disabled:opacity-50 flex items-center justify-center gap-2">
                   {deleteLoading && <Loader2 size={12} className="animate-spin" />}
                   {deleteLoading ? "Deleting…" : "Delete Forever"}

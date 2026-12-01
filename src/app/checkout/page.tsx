@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useCart } from "@/hooks/useCart";
@@ -15,6 +15,7 @@ import {
   ShoppingCart, Shield, Zap, BookOpen, ArrowRight, ArrowLeft, User, Mail, Phone,
 } from "lucide-react";
 import type { Offer, AppliedDiscount } from "@/types";
+import { useGoogleReCaptcha } from "react-google-recaptcha-v3";
 
 declare global {
   interface Window {
@@ -246,6 +247,12 @@ export default function CheckoutPage() {
   const router    = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError]     = useState<string | null>(null);
+  const { executeRecaptcha } = useGoogleReCaptcha();
+
+  const getRecaptchaToken = useCallback(async (action: string) => {
+    if (!executeRecaptcha) return null;
+    return executeRecaptcha(action);
+  }, [executeRecaptcha]);
 
   const [appliedDiscount, setAppliedDiscount] = useState<AppliedDiscount | null>(null);
   const [appliedCode, setAppliedCode]         = useState<string>("");
@@ -304,6 +311,8 @@ export default function CheckoutPage() {
       const loaded = await loadRazorpay();
       if (!loaded) throw new Error("Payment gateway failed to load. Please try again.");
 
+      const recaptchaToken = await getRecaptchaToken("checkout");
+
       const res = await fetch("/api/checkout/create-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -313,6 +322,7 @@ export default function CheckoutPage() {
           customerEmail: data.customerEmail,
           phone:         data.phone,
           couponCode:    appliedCode || undefined,
+          recaptchaToken,
         }),
       });
 

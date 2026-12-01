@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useForm } from "react-hook-form";
@@ -14,6 +14,7 @@ import {
 import { getClientAuth } from "@/lib/firebase/client";
 import { loginSchema, type LoginInput } from "@/lib/validations";
 import { Eye, EyeOff, Lock, AlertTriangle, ArrowRight } from "lucide-react";
+import { useGoogleReCaptcha } from "react-google-recaptcha-v3";
 
 const GoogleIcon = () => (
   <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
@@ -72,6 +73,12 @@ export default function LoginPage() {
   const [failedAttempts, setFailedAttempts]      = useState(0);
   const [lockedEmail, setLockedEmail]            = useState("");
   const countdown = useCountdown(lockoutUntilMs);
+  const { executeRecaptcha } = useGoogleReCaptcha();
+
+  const getRecaptchaToken = useCallback(async (action: string) => {
+    if (!executeRecaptcha) return null;
+    return executeRecaptcha(action);
+  }, [executeRecaptcha]);
 
   const { register, handleSubmit, formState: { errors } } = useForm<LoginInput>({ resolver: zodResolver(loginSchema) });
 
@@ -104,9 +111,10 @@ export default function LoginPage() {
 
     setLoading(true); setError(null);
     try {
+      const recaptchaToken = await getRecaptchaToken("login");
       const cred = await signInWithEmailAndPassword(getClientAuth(), data.email, data.password);
       const idToken = await getIdToken(cred.user);
-      await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken }) });
+      await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken, recaptchaToken }) });
       await fetch("/api/auth/record-success", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: data.email }) });
       setFailedAttempts(0); setLockoutUntilMs(null); setLockoutPermanent(false);
       await redirectAfterLogin();
@@ -126,13 +134,14 @@ export default function LoginPage() {
   const handleGoogle = async () => {
     setLoading(true); setError(null);
     try {
+      const recaptchaToken = await getRecaptchaToken("google_login");
       const cred = await signInWithPopup(getClientAuth(), new GoogleAuthProvider());
       const email = cred.user.email ?? "";
       const lockRes = await fetch("/api/auth/check-lockout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email }) });
       const lockStatus = await lockRes.json();
       if (lockStatus.blocked) { applyLockout(lockStatus, email); return; }
       const idToken = await getIdToken(cred.user);
-      await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken }) });
+      await fetch("/api/auth/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken, recaptchaToken }) });
       await redirectAfterLogin();
     } catch { setError("Google sign-in failed. Please try again."); }
     finally { setLoading(false); }
@@ -319,10 +328,14 @@ export default function LoginPage() {
             Don&apos;t have an account?{" "}
             <Link href="/register" className="text-[#203A2B] font-semibold hover:text-[#789185] transition-colors">Create one free</Link>
           </p>
-          <p className="text-center text-[11px] font-body text-[#bbb] mt-4">
-            First admin?{" "}
-            <Link href="/admin-setup" className="text-[#789185] hover:text-[#203A2B] transition-colors">Set up the admin account</Link>
+
+          <p className="text-center text-[11px] font-body text-[#bbb] mt-3 leading-relaxed">
+            Protected by reCAPTCHA &mdash;{" "}
+            <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer" className="underline hover:text-[#789185] transition-colors">Privacy</a>
+            {" "}&amp;{" "}
+            <a href="https://policies.google.com/terms" target="_blank" rel="noopener noreferrer" className="underline hover:text-[#789185] transition-colors">Terms</a>
           </p>
+
         </div>
       </div>
     </div>

@@ -7,6 +7,7 @@ const COMMON = ["password","password123","welcome1","welcome123","123456","12345
 
 const rules = [
   { label: "At least 8 characters",                    test: (v: string) => v.length >= 8 },
+  { label: "At most 250 characters",                   test: (v: string) => v.length <= 250 },
   { label: "Uppercase (A-Z) and lowercase (a-z)",      test: (v: string) => /[A-Z]/.test(v) && /[a-z]/.test(v) },
   { label: "At least one number (0-9)",                test: (v: string) => /[0-9]/.test(v) },
   { label: "At least one special character (@#$%!*…)", test: (v: string) => /[@#$%!*^&()_\-+=\[\]{};':",./<>?]/.test(v) },

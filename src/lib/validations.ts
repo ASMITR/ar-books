@@ -6,6 +6,7 @@ const HAS_SEQUENCE = /(?:0123|1234|2345|3456|4567|5678|6789|abcd|bcde|cdef|defg|
 export const passwordSchema = z
   .string()
   .min(8, "Password must be at least 8 characters")
+  .max(250, "Password must be at most 250 characters")
   .regex(/[A-Z]/, "Include at least one uppercase letter (A-Z)")
   .regex(/[a-z]/, "Include at least one lowercase letter (a-z)")
   .regex(/[0-9]/, "Include at least one number (0-9)")
@@ -30,6 +31,16 @@ export const adminSetupSchema = z.object({
 export const loginSchema = z.object({
   email: z.string().email("Invalid email address"),
   password: z.string().min(1, "Password is required"),
+});
+
+export const sendOtpSchema = z.object({
+  email: z.string().email("Invalid email address"),
+  name: z.string().min(2, "Name must be at least 2 characters"),
+});
+
+export const verifyOtpSchema = z.object({
+  email: z.string().email("Invalid email address"),
+  otp: z.string().length(6, "Code must be exactly 6 digits").regex(/^\d{6}$/, "Code must be 6 digits"),
 });
 
 export const checkoutSchema = z.object({

@@ -419,3 +419,58 @@ export async function sendAuthorNotificationEmail(
     `,
   });
 }
+
+export async function sendOtpEmail(
+  email: string,
+  name: string,
+  otp: string
+): Promise<void> {
+  await getResend().emails.send({
+    from: FROM,
+    to: email,
+    subject: `${otp} — Your AR Books verification code`,
+    text: `Hi ${name}, your AR Books verification code is: ${otp}. It expires in 10 minutes. If you didn't request this, ignore this email.`,
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #FAF9F6;">
+
+        <!-- Header -->
+        <div style="background: #080808; padding: 28px 40px;">
+          <h1 style="color: #FFC928; font-size: 22px; margin: 0; letter-spacing: 2px;">AR BOOKS</h1>
+          <p style="color: rgba(255,255,255,0.4); font-size: 11px; margin: 4px 0 0; letter-spacing: 1px; text-transform: uppercase;">by Asmit Rajaramkar</p>
+        </div>
+
+        <!-- Brand stripe -->
+        <div style="height: 4px; background: linear-gradient(to right, #FFC928, #789185, #080808);"></div>
+
+        <!-- Body -->
+        <div style="padding: 40px;">
+          <h2 style="font-size: 22px; color: #080808; margin: 0 0 8px;">Verify your email</h2>
+          <p style="color: #777; font-size: 15px; line-height: 1.7; margin: 0 0 28px;">
+            Hi ${name}, use the code below to verify your email address and complete your AR Books registration.
+            This code expires in <strong style="color: #080808;">10 minutes</strong>.
+          </p>
+
+          <!-- OTP box -->
+          <div style="background: #fff; border: 2px solid #FFC928; border-radius: 10px; padding: 28px 20px; text-align: center; margin-bottom: 28px;">
+            <p style="font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: #999; margin: 0 0 12px;">Verification Code</p>
+            <div style="font-size: 42px; font-weight: 900; letter-spacing: 14px; color: #080808; font-family: 'Courier New', monospace;">${otp}</div>
+          </div>
+
+          <p style="color: #aaa; font-size: 13px; margin: 0; line-height: 1.6;">
+            If you didn&apos;t request this, you can safely ignore this email.<br/>
+            Questions? <a href="mailto:support@arbooks.in" style="color: #789185;">support@arbooks.in</a>
+          </p>
+        </div>
+
+        <!-- Footer -->
+        <div style="padding: 20px 40px; background: #080808;">
+          <p style="color: rgba(255,255,255,0.3); font-size: 12px; margin: 0; line-height: 1.6;">
+            &copy; 2025 Asmit Rajaramkar. All rights reserved.<br/>
+            All eBooks are digital products. No physical shipping.
+          </p>
+        </div>
+
+      </div>
+    `,
+  });
+}

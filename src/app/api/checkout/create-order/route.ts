@@ -12,6 +12,7 @@ import {
 import { getOrdersByCustomer, getStoreSettings } from "@/lib/firebase/firestore";
 import { z } from "zod";
 import type { OrderItem, Coupon, Offer, AppliedDiscount } from "@/types";
+import { verifyRecaptcha } from "@/lib/recaptcha";
 
 const schema = z.object({
   items: z.array(z.object({ bookId: z.string() })).min(1),
@@ -19,6 +20,7 @@ const schema = z.object({
   customerEmail: z.string().email(),
   phone: z.string().optional(),
   couponCode: z.string().optional(),
+  recaptchaToken: z.string().optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -43,7 +45,16 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { items, customerName, customerEmail, phone, couponCode } = parsed.data;
+    const { items, customerName, customerEmail, phone, couponCode, recaptchaToken } = parsed.data;
+
+    // ── reCAPTCHA verification ────────────────────────────────────────────────
+    if (recaptchaToken) {
+      const captchaOk = await verifyRecaptcha(recaptchaToken, 0.5);
+      if (!captchaOk) {
+        return NextResponse.json({ success: false, error: "reCAPTCHA verification failed" }, { status: 403 });
+      }
+    }
+
     const sessionUser = await getSessionUser();
     const customerId = sessionUser?.uid ?? "guest";
 

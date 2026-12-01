@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { adminAuth, adminDb } from "@/lib/firebase/admin";
 import { rateLimit } from "@/lib/ratelimit";
+import { verifyRecaptcha } from "@/lib/recaptcha";
 
 function sanitizeLog(value: string): string {
   return value.replace(/[\r\n]/g, "_");
@@ -21,8 +22,15 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { idToken } = await req.json();
+    const { idToken, recaptchaToken } = await req.json();
     if (!idToken) return NextResponse.json({ error: "Missing token" }, { status: 400 });
+
+    if (recaptchaToken) {
+      const captchaOk = await verifyRecaptcha(recaptchaToken, 0.5);
+      if (!captchaOk) {
+        return NextResponse.json({ error: "reCAPTCHA verification failed" }, { status: 403 });
+      }
+    }
 
     const decoded = await adminAuth.verifyIdToken(idToken);
     const userRecord = await adminAuth.getUser(decoded.uid);

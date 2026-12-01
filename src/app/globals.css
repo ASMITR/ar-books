@@ -207,6 +207,13 @@
   /* heroFadeUp used via inline style only — never as a CSS class (avoids hydration mismatch) */
 }
 
+/* Ensure reCAPTCHA badge is always visible */
+.grecaptcha-badge {
+  visibility: visible !important;
+  opacity: 1 !important;
+  z-index: 9999 !important;
+}
+
 /* Respect user motion preferences */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
