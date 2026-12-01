@@ -1,15 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { recordFailedAttempt } from "@/lib/auth/lockout";
+import { rateLimit } from "@/lib/ratelimit";
 
-/**
- * POST /api/auth/record-failed-attempt
- * Body: { email: string }
- *
- * Called by the login page after Firebase rejects credentials.
- * Increments the attempt counter and applies the appropriate lockout rule.
- * Returns the updated lockout status so the UI can display the correct message.
- */
 export async function POST(req: NextRequest) {
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const { allowed, retryAfterMs } = await rateLimit(ip, { limit: 20, windowMs: 60_000 });
+  if (!allowed) {
+    return NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429, headers: { "Retry-After": String(Math.ceil(retryAfterMs / 1000)) } }
+    );
+  }
+
   try {
     const { email } = await req.json();
     if (!email || typeof email !== "string") {

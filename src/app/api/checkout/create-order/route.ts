@@ -13,18 +13,29 @@ import { getOrdersByCustomer, getStoreSettings } from "@/lib/firebase/firestore"
 import { z } from "zod";
 import type { OrderItem, Coupon, Offer, AppliedDiscount } from "@/types";
 import { verifyRecaptcha } from "@/lib/recaptcha";
+import { rateLimit } from "@/lib/ratelimit";
 
 const schema = z.object({
-  items: z.array(z.object({ bookId: z.string() })).min(1),
-  customerName: z.string().min(2),
-  customerEmail: z.string().email(),
-  phone: z.string().optional(),
-  couponCode: z.string().optional(),
-  recaptchaToken: z.string().optional(),
+  items: z.array(z.object({ bookId: z.string() })).min(1).max(20),
+  customerName: z.string().min(2).max(100),
+  customerEmail: z.string().email().max(254),
+  phone: z.string().max(20).optional(),
+  couponCode: z.string().max(50).optional(),
+  recaptchaToken: z.string().min(1, "reCAPTCHA token is required"),
 });
 
 export async function POST(req: NextRequest) {
   try {
+    // ── IP rate limit (before any parsing) ───────────────────────────────────
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+    const { allowed, retryAfterMs } = await rateLimit(ip, { limit: 10, windowMs: 60_000 });
+    if (!allowed) {
+      return NextResponse.json(
+        { success: false, error: "Too many requests" },
+        { status: 429, headers: { "Retry-After": String(Math.ceil(retryAfterMs / 1000)) } }
+      );
+    }
+
     let body: unknown;
     try {
       body = await req.json();
@@ -48,11 +59,9 @@ export async function POST(req: NextRequest) {
     const { items, customerName, customerEmail, phone, couponCode, recaptchaToken } = parsed.data;
 
     // ── reCAPTCHA verification ────────────────────────────────────────────────
-    if (recaptchaToken) {
-      const captchaOk = await verifyRecaptcha(recaptchaToken, 0.5);
-      if (!captchaOk) {
-        return NextResponse.json({ success: false, error: "reCAPTCHA verification failed" }, { status: 403 });
-      }
+    const captchaOk = await verifyRecaptcha(recaptchaToken, 0.5);
+    if (!captchaOk) {
+      return NextResponse.json({ success: false, error: "reCAPTCHA verification failed" }, { status: 403 });
     }
 
     const sessionUser = await getSessionUser();

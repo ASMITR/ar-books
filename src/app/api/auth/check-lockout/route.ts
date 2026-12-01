@@ -1,14 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getLockoutStatus } from "@/lib/auth/lockout";
+import { rateLimit } from "@/lib/ratelimit";
 
-/**
- * POST /api/auth/check-lockout
- * Body: { email: string }
- *
- * Returns the current lockout state for an email so the login page
- * can block the attempt before even hitting Firebase.
- */
 export async function POST(req: NextRequest) {
+  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
+  const { allowed, retryAfterMs } = await rateLimit(ip, { limit: 20, windowMs: 60_000 });
+  if (!allowed) {
+    return NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429, headers: { "Retry-After": String(Math.ceil(retryAfterMs / 1000)) } }
+    );
+  }
+
   try {
     const { email } = await req.json();
     if (!email || typeof email !== "string") {

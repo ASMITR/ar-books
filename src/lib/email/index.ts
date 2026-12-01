@@ -2,6 +2,15 @@ import { Resend } from "resend";
 import type { Order } from "@/types";
 import { formatINR } from "@/lib/currency";
 
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#x27;");
+}
+
 // Lazy init — the Resend constructor throws if the API key is undefined,
 // which breaks Vercel's build-time page data collection. Initialize only
 // on first use (at request time when env vars are available).
@@ -14,6 +23,7 @@ function getResend() {
 const FROM = process.env.EMAIL_FROM ?? "AR Books <noreply@arbooks.in>";
 
 export async function sendOrderConfirmation(order: Order): Promise<void> {
+  const safeName = escapeHtml(order.customerName);
   const itemsList = order.items
     .map(
       (i) => `
@@ -28,7 +38,7 @@ export async function sendOrderConfirmation(order: Order): Promise<void> {
     from: FROM,
     to: order.customerEmail,
     subject: `Order Confirmed — ${order.orderNumber}`,
-    text: `Hi ${order.customerName}, your order ${order.orderNumber} is confirmed. Total: ${formatINR(order.totalRupees)}. Download your books at ${process.env.NEXT_PUBLIC_BASE_URL ?? "https://arbooks.in"}/account/library`,
+    text: `Hi ${safeName}, your order ${order.orderNumber} is confirmed. Total: ${formatINR(order.totalRupees)}. Download your books at ${process.env.NEXT_PUBLIC_BASE_URL ?? "https://arbooks.in"}/account/library`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #FAF9F6;">
 
@@ -43,7 +53,7 @@ export async function sendOrderConfirmation(order: Order): Promise<void> {
 
         <!-- Body -->
         <div style="padding: 40px;">
-          <h2 style="font-size: 24px; color: #080808; margin: 0 0 8px;">Thank you, ${order.customerName}!</h2>
+          <h2 style="font-size: 24px; color: #080808; margin: 0 0 8px;">Thank you, ${safeName}!</h2>
           <p style="color: #777; font-size: 15px; line-height: 1.7; margin: 0 0 28px;">
             Your order has been confirmed and your eBook(s) are ready to download.
           </p>
@@ -92,12 +102,13 @@ export async function sendEmailVerificationLink(
   name: string,
   verificationLink: string
 ): Promise<void> {
+  const safeName = escapeHtml(name);
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? "https://arbooks.in";
   await getResend().emails.send({
     from: FROM,
     to: email,
     subject: "Verify your AR Books email address",
-    text: `Hi ${name}, verify your AR Books email by visiting: ${verificationLink} — This link expires in 24 hours.`,
+    text: `Hi ${safeName}, verify your AR Books email by visiting: ${verificationLink} — This link expires in 24 hours.`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #FAF9F6;">
 
@@ -114,7 +125,7 @@ export async function sendEmailVerificationLink(
         <div style="padding: 40px;">
           <h2 style="font-size: 24px; color: #080808; margin: 0 0 8px;">Verify your email</h2>
           <p style="color: #777; font-size: 15px; line-height: 1.7; margin: 0 0 28px;">
-            Hi ${name}, click the button below to verify your email address for your AR Books account.
+            Hi ${safeName}, click the button below to verify your email address for your AR Books account.
             This link expires in <strong style="color: #080808;">24 hours</strong>.
           </p>
 
@@ -155,6 +166,7 @@ export async function sendWelcomeEmail(
   email: string,
   name: string
 ): Promise<void> {
+  const safeName = escapeHtml(name);
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.asmitrajaramkarbooks.store";
   const instagramUrl = "https://www.instagram.com/asmitrajaramkarbooks/";
   const websiteUrl = baseUrl;
@@ -163,7 +175,7 @@ export async function sendWelcomeEmail(
     from: FROM,
     to: email,
     subject: "Welcome to AR Books — Your account is ready",
-    text: `Welcome to AR Books, ${name}! Your account is ready. Browse books at ${process.env.NEXT_PUBLIC_BASE_URL ?? "https://arbooks.in"}/books`,
+    text: `Welcome to AR Books, ${safeName}! Your account is ready. Browse books at ${process.env.NEXT_PUBLIC_BASE_URL ?? "https://arbooks.in"}/books`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #FAF9F6;">
 
@@ -179,7 +191,7 @@ export async function sendWelcomeEmail(
         <!-- Welcome hero -->
         <div style="background: #fff; padding: 40px 40px 32px; text-align: center; border-bottom: 1px solid #E9E7E2;">
           <div style="width: 56px; height: 56px; background: #FFC928; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 26px; margin-bottom: 16px;">👋</div>
-          <h1 style="font-size: 26px; color: #080808; margin: 0 0 8px; font-weight: 700;">Welcome, ${name}!</h1>
+          <h1 style="font-size: 26px; color: #080808; margin: 0 0 8px; font-weight: 700;">Welcome, ${safeName}!</h1>
           <p style="color: #777; font-size: 15px; line-height: 1.7; margin: 0; max-width: 420px; display: inline-block;">
             Your AR Books account is ready. Dive into a world of stories, knowledge, and ideas — all in one place.
           </p>
@@ -283,11 +295,12 @@ export async function sendPaymentFailureEmail(
   name: string,
   orderNumber: string
 ): Promise<void> {
+  const safeName = escapeHtml(name);
   await getResend().emails.send({
     from: FROM,
     to: email,
     subject: `Payment Failed — Order ${orderNumber}`,
-    text: `Hi ${name}, your payment for order ${orderNumber} could not be processed. Please try again at ${process.env.NEXT_PUBLIC_BASE_URL ?? "https://arbooks.in"}/cart`,
+    text: `Hi ${safeName}, your payment for order ${orderNumber} could not be processed. Please try again at ${process.env.NEXT_PUBLIC_BASE_URL ?? "https://arbooks.in"}/cart`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #FAF9F6;">
 
@@ -301,7 +314,7 @@ export async function sendPaymentFailureEmail(
         <div style="padding: 40px;">
           <h2 style="font-size: 22px; color: #080808; margin: 0 0 8px;">Payment unsuccessful</h2>
           <p style="color: #777; font-size: 15px; line-height: 1.7; margin: 0 0 24px;">
-            Hi ${name}, your payment for order <strong style="color: #080808;">${orderNumber}</strong> could not be processed. Please try again.
+            Hi ${safeName}, your payment for order <strong style="color: #080808;">${orderNumber}</strong> could not be processed. Please try again.
           </p>
           <a href="${process.env.NEXT_PUBLIC_BASE_URL ?? "https://arbooks.in"}/cart"
              style="display: inline-block; background: #080808; color: #fff; font-weight: 700;
@@ -331,12 +344,13 @@ export async function sendAuthorInvitationEmail(
   name: string,
   invitationLink: string
 ): Promise<void> {
+  const safeName = escapeHtml(name);
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.asmitrajaramkarbooks.store";
   await getResend().emails.send({
     from: FROM,
     to: email,
     subject: "You've been invited to publish on AR Books",
-    text: `Hi ${name}, you've been invited to become an author on AR Books. Set up your account: ${invitationLink} — This link expires in 7 days.`,
+    text: `Hi ${safeName}, you've been invited to become an author on AR Books. Set up your account: ${invitationLink} — This link expires in 7 days.`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #FAF9F6;">
         <div style="background: #080808; padding: 28px 40px;">
@@ -347,7 +361,7 @@ export async function sendAuthorInvitationEmail(
         <div style="padding: 40px;">
           <h2 style="font-size: 24px; color: #080808; margin: 0 0 8px;">You're invited to publish on AR Books</h2>
           <p style="color: #777; font-size: 15px; line-height: 1.7; margin: 0 0 20px;">
-            Hi ${name}, Asmit Rajaramkar has invited you to become an author on AR Books — a curated digital publishing platform. You can upload and submit your books and series for review.
+            Hi ${safeName}, Asmit Rajaramkar has invited you to become an author on AR Books — a curated digital publishing platform. You can upload and submit your books and series for review.
           </p>
           <p style="color: #777; font-size: 14px; line-height: 1.7; margin: 0 0 28px;">
             This invitation expires in <strong style="color: #080808;">7 days</strong>. Click below to create your author account.
@@ -386,11 +400,13 @@ export async function sendAuthorNotificationEmail(
   ctaLabel?: string,
   ctaUrl?: string
 ): Promise<void> {
+  const safeName = escapeHtml(name);
+  const safeHeading = escapeHtml(heading);
   await getResend().emails.send({
     from: FROM,
     to: email,
     subject,
-    text: `Hi ${name}, ${body}`,
+    text: `Hi ${safeName}, ${body}`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #FAF9F6;">
         <div style="background: #080808; padding: 28px 40px;">
@@ -399,8 +415,8 @@ export async function sendAuthorNotificationEmail(
         </div>
         <div style="height: 4px; background: linear-gradient(to right, #FFC928, #789185, #080808);"></div>
         <div style="padding: 40px;">
-          <h2 style="font-size: 22px; color: #080808; margin: 0 0 8px;">${heading}</h2>
-          <p style="color: #777; font-size: 15px; line-height: 1.7; margin: 0 0 ${ctaLabel ? "28px" : "0"};">Hi ${name},<br/><br/>${body}</p>
+          <h2 style="font-size: 22px; color: #080808; margin: 0 0 8px;">${safeHeading}</h2>
+          <p style="color: #777; font-size: 15px; line-height: 1.7; margin: 0 0 ${ctaLabel ? "28px" : "0"};">Hi ${safeName},<br/><br/>${body}</p>
           ${ctaLabel && ctaUrl ? `
           <a href="${ctaUrl}"
              style="display: inline-block; background: #FFC928; color: #080808; font-weight: 700;
@@ -425,11 +441,12 @@ export async function sendOtpEmail(
   name: string,
   otp: string
 ): Promise<void> {
+  const safeName = escapeHtml(name);
   await getResend().emails.send({
     from: FROM,
     to: email,
     subject: `${otp} — Your AR Books verification code`,
-    text: `Hi ${name}, your AR Books verification code is: ${otp}. It expires in 10 minutes. If you didn't request this, ignore this email.`,
+    text: `Hi ${safeName}, your AR Books verification code is: ${otp}. It expires in 10 minutes. If you didn't request this, ignore this email.`,
     html: `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; background: #FAF9F6;">
 
@@ -446,7 +463,7 @@ export async function sendOtpEmail(
         <div style="padding: 40px;">
           <h2 style="font-size: 22px; color: #080808; margin: 0 0 8px;">Verify your email</h2>
           <p style="color: #777; font-size: 15px; line-height: 1.7; margin: 0 0 28px;">
-            Hi ${name}, use the code below to verify your email address and complete your AR Books registration.
+            Hi ${safeName}, use the code below to verify your email address and complete your AR Books registration.
             This code expires in <strong style="color: #080808;">10 minutes</strong>.
           </p>
 

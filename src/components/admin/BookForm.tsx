@@ -233,10 +233,11 @@ export function BookForm({ book, categories, series, onSuccess }: Props) {
           language: book.language,
           published: book.published,
           featured: book.featured,
+          bestSeller: book.bestSeller ?? false,
           seoTitle: book.seoTitle ?? "",
           seoDescription: book.seoDescription ?? "",
         }
-      : { language: "English", published: false, featured: false, categoryIds: [], seriesId: null, seriesOrder: null },
+      : { language: "English", published: false, featured: false, bestSeller: false, categoryIds: [], seriesId: null, seriesOrder: null },
   });
 
   const title = watch("title");
@@ -498,6 +499,7 @@ export function BookForm({ book, categories, series, onSuccess }: Props) {
           {[
             { field: "published" as const, label: "Published" },
             { field: "featured" as const, label: "Featured on Homepage" },
+            { field: "bestSeller" as const, label: "Bestseller" },
           ].map(({ field, label }) => (
             <label key={field} className="flex items-center gap-2.5 cursor-pointer group">
               <input

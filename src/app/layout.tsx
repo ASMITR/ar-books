@@ -22,12 +22,11 @@ const inter = Inter({
   display: "swap",
 });
 
+const BASE_URL = "https://www.asmitrajaramkarbooks.store";
+const OG_IMAGE  = `${BASE_URL}/og-image.png`;
+
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NODE_ENV === "production"
-      ? (process.env.NEXT_PUBLIC_BASE_URL ?? "https://www.asmitrajaramkarbooks.store")
-      : (process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000")
-  ),
+  metadataBase: new URL(BASE_URL),
   title: {
     default: "Asmit Rajaramkar — Author & eBook Store",
     template: "%s | Asmit Rajaramkar",
@@ -40,10 +39,14 @@ export const metadata: Metadata = {
     shortcut: "/icon.png",
   },
   openGraph: {
-    siteName: "AR Books",
+    siteName: "Asmit Rajaramkar Books",
     type: "website",
+    url: BASE_URL,
+    title: "Asmit Rajaramkar — Author & eBook Store",
+    description:
+      "Explore and purchase original eBooks by Asmit Rajaramkar — business, personal development, fiction, and more.",
     images: [{
-      url: `${process.env.NEXT_PUBLIC_APP_URL ?? "https://www.asmitrajaramkarbooks.store"}/og-image.png`,
+      url: OG_IMAGE,
       width: 1200,
       height: 630,
       alt: "Asmit Rajaramkar Books — Official eBook Store",
@@ -51,7 +54,10 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    images: [`${process.env.NEXT_PUBLIC_APP_URL ?? "https://www.asmitrajaramkarbooks.store"}/og-image.png`],
+    title: "Asmit Rajaramkar — Author & eBook Store",
+    description:
+      "Explore and purchase original eBooks by Asmit Rajaramkar — business, personal development, fiction, and more.",
+    images: [OG_IMAGE],
   },
 };
 

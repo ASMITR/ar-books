@@ -20,6 +20,21 @@ export default function AdminBooksPage() {
   const [deleteTarget, setDeleteTarget] = useState<Book | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
+
+  const toggleBestSeller = async (book: Book) => {
+    setTogglingId(book.id);
+    try {
+      await fetch(`/api/admin/books/${book.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bestSeller: !book.bestSeller }),
+      });
+      fetchBooks();
+    } finally {
+      setTogglingId(null);
+    }
+  };
 
   const fetchBooks = useCallback(async () => {
     const [bRes, cRes, sRes] = await Promise.all([
@@ -93,6 +108,7 @@ export default function AdminBooksPage() {
                   <th className="text-left px-4 py-4 text-[11px] uppercase tracking-[0.07em] text-[#b0aca6] font-semibold">Price</th>
                   <th className="text-left px-4 py-4 text-[11px] uppercase tracking-[0.07em] text-[#b0aca6] font-semibold">Status</th>
                   <th className="text-left px-4 py-4 text-[11px] uppercase tracking-[0.07em] text-[#b0aca6] font-semibold">Featured</th>
+                  <th className="text-left px-4 py-4 text-[11px] uppercase tracking-[0.07em] text-[#b0aca6] font-semibold">Bestseller</th>
                   <th className="text-left px-4 py-4 text-[11px] uppercase tracking-[0.07em] text-[#b0aca6] font-semibold">Actions</th>
                 </tr>
               </thead>
@@ -124,6 +140,25 @@ export default function AdminBooksPage() {
                       ) : (
                         <span className="text-[#ddd]">—</span>
                       )}
+                    </td>
+                    <td className="px-4 py-4">
+                      <button
+                        onClick={() => toggleBestSeller(book)}
+                        disabled={togglingId === book.id}
+                        title={book.bestSeller ? "Remove Bestseller" : "Mark as Bestseller"}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1 text-[11px] rounded-full font-semibold ring-1 transition-all disabled:opacity-50 ${
+                          book.bestSeller
+                            ? "bg-yellow-50 text-yellow-700 ring-yellow-200 hover:bg-yellow-100"
+                            : "bg-slate-50 text-slate-400 ring-slate-200 hover:bg-slate-100 hover:text-slate-600"
+                        }`}
+                      >
+                        {togglingId === book.id ? (
+                          <span className="w-2.5 h-2.5 border-2 border-current/30 border-t-current rounded-full animate-spin" />
+                        ) : (
+                          <span>{book.bestSeller ? "★" : "☆"}</span>
+                        )}
+                        {book.bestSeller ? "Bestseller" : "Set"}
+                      </button>
                     </td>
                     <td className="px-4 py-4">
                       <div className="flex items-center gap-2">

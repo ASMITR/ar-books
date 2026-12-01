@@ -14,8 +14,14 @@ export const passwordSchema = z
   .refine((pw) => !HAS_SEQUENCE.test(pw), "Avoid sequential letters or numbers (e.g. 1234, abcd, qwerty)")
   .refine((pw) => !COMMON_PASSWORDS.includes(pw.toLowerCase()), "This password is too common. Choose a more unique one.");
 
+const displayNameSchema = z
+  .string()
+  .min(2, "Name must be at least 2 characters")
+  .max(100, "Name must be at most 100 characters")
+  .regex(/^[^<>"'`;&|{}()\[\]\\]+$/, "Name contains invalid characters");
+
 export const registerSchema = z.object({
-  displayName: z.string().min(2, "Name must be at least 2 characters"),
+  displayName: displayNameSchema,
   email: z.string().email("Invalid email address"),
   password: passwordSchema,
   acceptTerms: z.literal(true, { error: "You must accept the terms" }),
@@ -35,7 +41,7 @@ export const loginSchema = z.object({
 
 export const sendOtpSchema = z.object({
   email: z.string().email("Invalid email address"),
-  name: z.string().min(2, "Name must be at least 2 characters"),
+  name: displayNameSchema,
 });
 
 export const verifyOtpSchema = z.object({
@@ -65,6 +71,7 @@ export const bookSchema = z.object({
   language: z.string().default("English"),
   published: z.boolean().default(false),
   featured: z.boolean().default(false),
+  bestSeller: z.boolean().default(false),
   seoTitle: z.string().optional(),
   seoDescription: z.string().optional(),
   seoKeywords: z.string().optional(),

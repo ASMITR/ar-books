@@ -28,10 +28,23 @@ import {
 // ISR — background revalidate every 5 min; mutations bust it instantly via revalidateTag
 export const revalidate = 300;
 
+const BASE_URL = "https://www.asmitrajaramkarbooks.store";
+
 export const metadata: Metadata = {
   title: "Asmit Rajaramkar Books | Official eBook Store",
   description:
     "Discover and download premium eBooks by Asmit Rajaramkar — business, finance, personal development, fiction, and more.",
+  openGraph: {
+    url: BASE_URL,
+    title: "Asmit Rajaramkar Books | Official eBook Store",
+    description:
+      "Discover and download premium eBooks by Asmit Rajaramkar — business, finance, personal development, fiction, and more.",
+  },
+  twitter: {
+    title: "Asmit Rajaramkar Books | Official eBook Store",
+    description:
+      "Discover and download premium eBooks by Asmit Rajaramkar — business, finance, personal development, fiction, and more.",
+  },
 };
 
 export default async function HomePage() {
@@ -43,15 +56,6 @@ export default async function HomePage() {
       getStoreSettings(),
       getActivePublicOffers(),
     ]);
-
-  // Bestselling = featured books (admin-curated)
-  const bestsellers = featuredBooks;
-  // "Explore more" = remaining published books not already in featured, or all if none featured
-  const exploreMore = allPublished.filter(
-    (b) => !featuredBooks.some((f) => f.id === b.id),
-  );
-  // Fall back: if no non-featured books, show all published books
-  const exploreBooks = exploreMore.length > 0 ? exploreMore : allPublished;
 
   return (
     <>
@@ -138,27 +142,14 @@ export default async function HomePage() {
       </div>
 
       {/* ══════════════════════════════════════════════════════════════
-          5 · BESTSELLING eBOOKS  (carousel)
-      ══════════════════════════════════════════════════════════════ */}
-      <div className="cv-auto">
-        <BookCarousel
-          heading="Bestselling eBooks"
-          eyebrow="Top Picks"
-          viewAllHref="/books?filter=bestsellers"
-          books={bestsellers}
-          bgColor="#F5EFE6"
-        />
-      </div>
-
-      {/* ══════════════════════════════════════════════════════════════
-          6 · EXPLORE MORE eBOOKS  (carousel)
+          5 · EXPLORE MORE eBOOKS  (carousel)
       ══════════════════════════════════════════════════════════════ */}
       <div className="cv-auto">
         <BookCarousel
           heading="Explore More eBooks"
           eyebrow="More to Discover"
           viewAllHref="/books"
-          books={exploreBooks}
+          books={allPublished}
           bgColor="#FFFCF7"
         />
       </div>

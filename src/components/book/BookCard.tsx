@@ -30,9 +30,9 @@ export function BookCard({ book, priority = false }: BookCardProps) {
   const handleDecrease  = (e: React.MouseEvent) => { e.preventDefault(); quantity <= 1 ? removeItem(book.id) : updateQuantity(book.id, quantity - 1); };
   const handleIncrease  = (e: React.MouseEvent) => { e.preventDefault(); updateQuantity(book.id, quantity + 1); };
 
-  const discount   = book.originalPriceRupees ? Math.round((1 - book.priceRupees / book.originalPriceRupees) * 100) : null;
-  const isNew      = (Date.now() - new Date(book.createdAt).getTime()) < 30 * 24 * 60 * 60 * 1000;
-  const isFeatured = book.featured;
+  const discount      = book.originalPriceRupees ? Math.round((1 - book.priceRupees / book.originalPriceRupees) * 100) : null;
+  const isNew         = (Date.now() - new Date(book.createdAt).getTime()) < 30 * 24 * 60 * 60 * 1000;
+  const isBestSeller  = book.bestSeller === true;
 
   return (
     <article className="group relative flex flex-col bg-white rounded-2xl overflow-hidden
@@ -51,13 +51,13 @@ export function BookCard({ book, priority = false }: BookCardProps) {
               -{discount}%
             </span>
           )}
-          {isFeatured && (
+          {isBestSeller && (
             <span className="inline-flex items-center bg-[#FFC928] text-[#0D1F17]
               text-[9px] font-bold uppercase tracking-[0.12em] px-2 py-0.5 rounded-full shadow-sm">
               Bestseller
             </span>
           )}
-          {isNew && !isFeatured && (
+          {isNew && !isBestSeller && (
             <span className="inline-flex items-center bg-white/90 border border-[#203A2B]/20 text-[#203A2B]
               text-[9px] font-bold uppercase tracking-[0.12em] px-2 py-0.5 rounded-full shadow-sm">
               New

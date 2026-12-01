@@ -28,8 +28,7 @@ export async function POST(req: NextRequest) {
     if (recaptchaToken) {
       const captchaOk = await verifyRecaptcha(recaptchaToken, 0.5);
       if (!captchaOk) {
-        console.warn("[auth/login] reCAPTCHA failed — proceeding anyway in dev or low-score");
-        // Non-blocking: log but don't reject. A bad actor still needs valid Firebase credentials.
+        return NextResponse.json({ error: "reCAPTCHA verification failed" }, { status: 403 });
       }
     }
 

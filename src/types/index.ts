@@ -45,6 +45,7 @@ export interface Book {
   language: string;
   published: boolean;
   featured: boolean;
+  bestSeller?: boolean;
   submissionStatus?: SubmissionStatus;  // workflow status
   ownerFeedback?: string;               // last owner comment
   whatYouLearn?: string[];
