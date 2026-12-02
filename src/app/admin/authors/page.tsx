@@ -6,7 +6,7 @@ import { AdminButton } from "@/components/admin/AdminButton";
 import { AdminModal } from "@/components/admin/AdminModal";
 import {
   Users, PlusCircle, CheckCircle2, XCircle,
-  Pause, Eye, EyeOff, KeyRound, RefreshCw,
+  Pause, Eye, EyeOff, KeyRound, RefreshCw, Trash2,
 } from "lucide-react";
 import type { AuthorProfile } from "@/types";
 
@@ -52,6 +52,11 @@ export default function AdminAuthorsPage() {
   const [resetting, setResetting] = useState(false);
   const [resetError, setResetError] = useState<string | null>(null);
   const [resetSuccess, setResetSuccess] = useState(false);
+
+  // Delete modal
+  const [deleteTarget, setDeleteTarget] = useState<AuthorProfile | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -118,6 +123,23 @@ export default function AdminAuthorsPage() {
       await fetchData();
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Action failed");
+    }
+  };
+
+  // ── Delete author ──────────────────────────────────────────────────────────
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true); setDeleteError(null);
+    try {
+      const res = await fetch(`/api/admin/authors/${deleteTarget.id}`, { method: "DELETE" });
+      const json = await res.json();
+      if (!json.success) throw new Error(json.error ?? "Delete failed");
+      setDeleteTarget(null);
+      await fetchData();
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : "Something went wrong");
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -267,6 +289,15 @@ export default function AdminAuthorsPage() {
                               <XCircle size={13} />
                             </button>
                           )}
+
+                          {/* Delete */}
+                          <button
+                            onClick={() => { setDeleteError(null); setDeleteTarget(author); }}
+                            title="Delete author permanently"
+                            className="w-7 h-7 flex items-center justify-center rounded-md text-[#aaa] hover:text-red-600 hover:bg-red-50 transition-all"
+                          >
+                            <Trash2 size={13} />
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -277,6 +308,39 @@ export default function AdminAuthorsPage() {
           </div>
         )}
       </div>
+
+      {/* ── Delete Author Modal ───────────────────────────────────────────── */}
+      <AdminModal
+        open={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete Author Account"
+      >
+        <div className="p-6 flex flex-col gap-4">
+          <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+            <p className="text-[13px] font-body text-red-700 leading-relaxed">
+              This will permanently <strong>delete the Firebase Auth account</strong>, remove the author profile and user document from Firestore, and <strong>unpublish all their books</strong>. This cannot be undone.
+            </p>
+          </div>
+          <p className="text-[13px] font-body text-[#555]">
+            Are you sure you want to delete{" "}
+            <span className="font-semibold text-[#0a0a0a]">{deleteTarget?.displayName}</span>{" "}
+            <span className="text-[#999]">({deleteTarget?.email})</span>?
+          </p>
+          {deleteError && (
+            <p className="text-[12px] font-body text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+              {deleteError}
+            </p>
+          )}
+          <div className="flex gap-3">
+            <AdminButton variant="danger" className="flex-1" loading={deleting} loadingText="Deleting…" onClick={handleDelete}>
+              Delete Permanently
+            </AdminButton>
+            <AdminButton variant="secondary" onClick={() => setDeleteTarget(null)} disabled={deleting}>
+              Cancel
+            </AdminButton>
+          </div>
+        </div>
+      </AdminModal>
 
       {/* ── Create Author Modal ───────────────────────────────────────────── */}
       <AdminModal

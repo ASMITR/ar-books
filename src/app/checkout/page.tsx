@@ -321,6 +321,13 @@ export default function CheckoutPage() {
 
       const { razorpayOrderId, amount, currency, orderId, keyId } = json.data;
 
+      const markFailed = () =>
+        fetch("/api/checkout/cancel-order", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ orderId, razorpayOrderId }),
+        }).catch(() => {});
+
       const rzp = new window.Razorpay({
         key:      keyId,
         amount,
@@ -363,6 +370,7 @@ export default function CheckoutPage() {
         },
         modal: {
           ondismiss: () => {
+            markFailed();
             setError("Payment was cancelled. Your cart has been saved.");
             setLoading(false);
             router.push("/cart");
@@ -371,6 +379,7 @@ export default function CheckoutPage() {
       });
 
       rzp.on("payment.failed", (response) => {
+        markFailed();
         setError(response.error?.description ?? "Payment failed. Please try again.");
         setLoading(false);
       });

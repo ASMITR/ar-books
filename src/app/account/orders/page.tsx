@@ -8,6 +8,7 @@ import type { Metadata } from "next";
 import type { PaymentStatus } from "@/types";
 
 export const metadata: Metadata = { title: "My Orders" };
+export const dynamic = "force-dynamic";
 
 const STATUS: Record<PaymentStatus, { label: string; pill: string; dot: string }> = {
   paid:     { label: "Paid",     pill: "bg-emerald-50 text-emerald-700 border border-emerald-200/80", dot: "bg-emerald-500" },
@@ -21,7 +22,8 @@ interface Props { searchParams: Promise<{ status?: string }> }
 export default async function OrdersPage({ searchParams }: Props) {
   const { status } = await searchParams;
   const user       = await getSessionUser();
-  const allOrders  = await getOrdersByCustomer(user!.uid);
+  if (!user) return null;
+  const allOrders  = await getOrdersByCustomer(user.uid);
   const orders     = status ? allOrders.filter((o) => o.paymentStatus === status) : allOrders;
 
   const paidCount     = allOrders.filter((o) => o.paymentStatus === "paid").length;

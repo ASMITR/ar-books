@@ -37,22 +37,23 @@ export const getFeaturedBooks = unstable_cache(
   { revalidate: CATALOGUE_TTL, tags: ["books"] }
 );
 
+const _getBookBySlug = unstable_cache(
+  async (slug: string): Promise<Book | null> => {
+    const snap = await adminDb
+      .collection("books")
+      .where("slug", "==", slug)
+      .where("published", "==", true)
+      .limit(1)
+      .get();
+    if (snap.empty) return null;
+    const doc = snap.docs[0];
+    return { id: doc.id, ...doc.data() } as Book;
+  },
+  ["book-by-slug"],
+  { revalidate: CATALOGUE_TTL, tags: ["books"] }
+);
 export async function getBookBySlug(slug: string): Promise<Book | null> {
-  return unstable_cache(
-    async (s: string): Promise<Book | null> => {
-      const snap = await adminDb
-        .collection("books")
-        .where("slug", "==", s)
-        .where("published", "==", true)
-        .limit(1)
-        .get();
-      if (snap.empty) return null;
-      const doc = snap.docs[0];
-      return { id: doc.id, ...doc.data() } as Book;
-    },
-    [`book-by-slug-${slug}`],
-    { revalidate: CATALOGUE_TTL, tags: ["books"] }
-  )(slug);
+  return _getBookBySlug(slug);
 }
 
 export async function getBookById(id: string): Promise<Book | null> {

@@ -9,8 +9,11 @@ import type { DownloadLog, Book } from "@/types";
 
 export const metadata: Metadata = { title: "Download History" };
 
+export const dynamic = "force-dynamic";
+
 export default async function DownloadsPage() {
   const user = await getSessionUser();
+  if (!user) return null;
 
   const snap = await adminDb
     .collection("downloadLogs")

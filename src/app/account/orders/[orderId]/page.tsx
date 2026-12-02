@@ -10,6 +10,7 @@ import type { Metadata } from "next";
 import type { PaymentStatus } from "@/types";
 
 export const metadata: Metadata = { title: "Order Details" };
+export const dynamic = "force-dynamic";
 interface Props { params: Promise<{ orderId: string }> }
 
 const STATUS: Record<PaymentStatus, { label: string; icon: React.ElementType; cls: string; dot: string }> = {
@@ -23,7 +24,7 @@ export default async function OrderDetailPage({ params }: Props) {
   const { orderId }   = await params;
   const [user, order] = await Promise.all([getSessionUser(), getOrderById(orderId)]);
   if (!order) notFound();
-  if (order.customerId !== user!.uid) notFound();
+  if (!user || order.customerId !== user.uid) notFound();
 
   const s           = STATUS[order.paymentStatus];
   const StatusIcon  = s.icon;

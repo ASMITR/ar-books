@@ -18,11 +18,12 @@ export const metadata: Metadata = { title: "Overview — My Account" };
 
 export default async function AccountDashboardPage() {
   const user = await getSessionUser();
+  if (!user) return null;
 
   const [orders, entitlements, userDoc] = await Promise.all([
-    getOrdersByCustomer(user!.uid),
-    getEntitlementsByCustomer(user!.uid),
-    adminDb.collection("users").doc(user!.uid).get(),
+    getOrdersByCustomer(user.uid),
+    getEntitlementsByCustomer(user.uid),
+    adminDb.collection("users").doc(user.uid).get(),
   ]);
 
   const userData     = userDoc.data();
@@ -31,7 +32,7 @@ export default async function AccountDashboardPage() {
   const recentOrders = orders.slice(0, 5);
   const referralCount: number = userData?.referralCount ?? 0;
 
-  const firstName = (user!.displayName ?? user!.email ?? "Reader").split(" ")[0];
+  const firstName = (user.displayName ?? user.email ?? "Reader").split(" ")[0];
   const initials  = firstName.slice(0, 2).toUpperCase();
   const hour      = new Date().getHours();
   const greeting  = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
@@ -65,7 +66,7 @@ export default async function AccountDashboardPage() {
           <div className="min-w-0">
             <p className="text-[10px] font-body text-[#B8B3AB] uppercase tracking-[0.2em]">{greeting}</p>
             <h1 className="font-heading text-[20px] sm:text-[24px] lg:text-[26px] font-bold text-[#111] leading-tight truncate">
-              {user!.displayName ?? firstName}
+              {user.displayName ?? firstName}
             </h1>
           </div>
         </div>

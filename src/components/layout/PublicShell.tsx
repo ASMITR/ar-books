@@ -1,15 +1,16 @@
-import { headers } from "next/headers";
+"use client";
+
+import { usePathname } from "next/navigation";
 import { SiteHeader } from "./SiteHeader";
 import { SiteFooter } from "./SiteFooter";
 
-const SHELL_EXCLUDED = ["/admin", "/account"];
+const SHELL_LESS = ["/admin", "/author", "/account"];
 
-export async function PublicShell({ children }: { children: React.ReactNode }) {
-  const hdrs = await headers();
-  const pathname = hdrs.get("x-pathname") ?? hdrs.get("x-invoke-path") ?? "";
-  const excluded = SHELL_EXCLUDED.some((p) => pathname.startsWith(p));
+export function PublicShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const bare = SHELL_LESS.some((prefix) => pathname.startsWith(prefix));
 
-  if (excluded) return <>{children}</>;
+  if (bare) return <>{children}</>;
 
   return (
     <>

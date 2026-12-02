@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
-import { Save, User } from "lucide-react";
+import { Save, User, Trash2, AlertTriangle } from "lucide-react";
+import { useRouter } from "next/navigation";
 import type { AuthorProfile } from "@/types";
 import { AuthorShell } from "@/components/author/AuthorShell";
 
@@ -18,6 +19,13 @@ export default function AuthorProfilePage() {
   const [saving, setSaving]     = useState(false);
   const [success, setSuccess]   = useState(false);
   const [error, setError]       = useState<string | null>(null);
+
+  // Delete account state
+  const [showDeleteSection, setShowDeleteSection] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const router = useRouter();
 
   const { register, handleSubmit, reset } = useForm<Partial<AuthorProfile>>();
 
@@ -45,6 +53,21 @@ export default function AuthorProfilePage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally { setSaving(false); }
+  };
+
+  const handleDeleteAccount = async () => {
+    setDeleting(true); setDeleteError(null);
+    try {
+      const res = await fetch("/api/author/profile", { method: "DELETE" });
+      const json = await res.json();
+      if (!json.success) throw new Error(json.error ?? "Delete failed");
+      // Clear session cookie then redirect to home
+      await fetch("/api/auth/signout", { method: "POST" }).catch(() => {});
+      router.push("/");
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : "Something went wrong");
+      setDeleting(false);
+    }
   };
 
   return (
@@ -155,6 +178,69 @@ export default function AuthorProfilePage() {
             </div>
           </div>
         </form>
+
+        {/* ── Danger Zone ─────────────────────────────────────────────── */}
+        <div className="bg-white border border-red-200 rounded-2xl shadow-sm overflow-hidden">
+          <div className="px-5 sm:px-6 py-4 border-b border-red-100 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <AlertTriangle size={14} className="text-red-400 shrink-0" />
+              <h2 className="font-heading text-[15px] font-bold text-[#0a0a0a]">Danger Zone</h2>
+            </div>
+            {!showDeleteSection && (
+              <button
+                onClick={() => setShowDeleteSection(true)}
+                className="inline-flex items-center gap-1.5 border border-red-200 text-red-600 font-body text-[12px] font-semibold px-3.5 py-2 rounded-xl hover:bg-red-50 transition-colors"
+              >
+                <Trash2 size={12} /> Delete Account
+              </button>
+            )}
+          </div>
+
+          {showDeleteSection && (
+            <div className="p-5 sm:p-6 space-y-4">
+              <p className="text-[13px] font-body text-[#555] leading-relaxed">
+                This will permanently delete your author account, profile, and unpublish all your books.
+                Your books&apos; order history is preserved for customers. <strong>This cannot be undone.</strong>
+              </p>
+
+              <div>
+                <label className="block text-[11px] font-body font-bold uppercase tracking-[0.12em] text-[#999] mb-1.5">
+                  Type <span className="font-mono text-[#333]">DELETE</span> to confirm
+                </label>
+                <input
+                  value={deleteConfirmText}
+                  onChange={(e) => setDeleteConfirmText(e.target.value.toUpperCase())}
+                  placeholder="DELETE"
+                  className="w-full bg-[#F7F5F2] border border-[#E2DDD8] px-4 py-2.5 text-[13px] font-mono uppercase tracking-wider focus:outline-none focus:border-red-400 transition-all rounded-lg"
+                />
+              </div>
+
+              {deleteError && (
+                <p className="text-[12px] font-body text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                  {deleteError}
+                </p>
+              )}
+
+              <div className="flex gap-2">
+                <button
+                  onClick={handleDeleteAccount}
+                  disabled={deleteConfirmText !== "DELETE" || deleting}
+                  className="inline-flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white font-body font-bold text-[12px] uppercase tracking-[0.1em] px-5 py-2.5 rounded-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                >
+                  {deleting ? <span className="w-3 h-3 rounded-full border-2 border-white/30 border-t-white animate-spin" /> : <Trash2 size={12} />}
+                  {deleting ? "Deleting…" : "Delete My Account"}
+                </button>
+                <button
+                  onClick={() => { setShowDeleteSection(false); setDeleteConfirmText(""); setDeleteError(null); }}
+                  disabled={deleting}
+                  className="border border-[#E2DDD8] text-[#666] font-body text-[12px] font-semibold px-4 py-2.5 rounded-xl hover:bg-[#F7F5F2] transition-colors disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
 
       </div>
     </AuthorShell>

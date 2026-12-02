@@ -3,6 +3,7 @@ import { adminAuth, adminDb } from "@/lib/firebase/admin";
 import { requireAdmin } from "@/lib/firebase/auth-server";
 import { writeAuditLog } from "@/lib/audit";
 import { createNotification, getAdminUids } from "@/lib/notifications";
+import { sendAuthorNotificationEmail } from "@/lib/email";
 import { z } from "zod";
 import { passwordSchema } from "@/lib/validations";
 
@@ -117,6 +118,21 @@ export async function POST(req: NextRequest) {
       createdAt: now,
       updatedAt: now,
     });
+
+    // Send welcome email to the new author with their login credentials
+    const loginUrl = `${process.env.NEXT_PUBLIC_BASE_URL ?? process.env.NEXT_PUBLIC_APP_URL}/login`;
+    sendAuthorNotificationEmail(
+      email.toLowerCase(),
+      displayName,
+      "Your AR Books author account is ready",
+      "Welcome to AR Books!",
+      `Your author account has been created by the AR Books team.<br/><br/>
+      <strong>Email:</strong> ${email.toLowerCase()}<br/>
+      <strong>Password:</strong> ${password}<br/><br/>
+      Please sign in and change your password from your profile settings.`,
+      "Sign In Now",
+      loginUrl,
+    ).catch((err) => console.error("[admin/authors] welcome email error:", err));
 
     // Notify admins
     const adminUids = await getAdminUids();

@@ -10,10 +10,12 @@ import type { Metadata } from "next";
 import type { Book } from "@/types";
 
 export const metadata: Metadata = { title: "My Library" };
+export const dynamic = "force-dynamic";
 
 export default async function LibraryPage() {
   const user         = await getSessionUser();
-  const entitlements = await getEntitlementsByCustomer(user!.uid);
+  if (!user) return null;
+  const entitlements = await getEntitlementsByCustomer(user.uid);
 
   if (entitlements.length === 0) {
     return (

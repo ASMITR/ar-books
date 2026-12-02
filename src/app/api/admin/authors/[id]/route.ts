@@ -120,3 +120,57 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     return NextResponse.json({ error: "Internal error" }, { status: 500 });
   }
 }
+
+export async function DELETE(_req: NextRequest, { params }: Params) {
+  try {
+    const admin = await requireAdmin();
+    const { id } = await params;
+
+    const doc = await adminDb.collection("authorProfiles").doc(id).get();
+    if (!doc.exists) return NextResponse.json({ error: "Author not found" }, { status: 404 });
+    const profileData = doc.data()!;
+
+    // 1. Disable + delete Firebase Auth account
+    await adminAuth.updateUser(id, { disabled: true });
+    await adminAuth.revokeRefreshTokens(id);
+    await adminAuth.deleteUser(id);
+
+    // 2. Delete Firestore docs in a batch
+    const batch = adminDb.batch();
+    batch.delete(adminDb.collection("authorProfiles").doc(id));
+    batch.delete(adminDb.collection("users").doc(id));
+    await batch.commit();
+
+    // 3. Unpublish all books by this author (don't delete — preserve order history)
+    const booksSnap = await adminDb.collection("books").where("authorUid", "==", id).get();
+    if (!booksSnap.empty) {
+      const bookBatch = adminDb.batch();
+      booksSnap.docs.forEach((d) =>
+        bookBatch.update(d.ref, { published: false, updatedAt: new Date().toISOString() })
+      );
+      await bookBatch.commit();
+    }
+
+    // 4. Revoke download entitlements created by this author's books (optional safety)
+    // Not done here — entitlements belong to customers, not authors.
+
+    writeAuditLog({
+      actorUid: admin.uid,
+      actorEmail: admin.email ?? "",
+      actorRole: "admin",
+      action: "author_deleted",
+      resourceType: "authorProfile",
+      resourceId: id,
+      resourceTitle: profileData.displayName as string,
+      previousValues: { email: profileData.email, accountStatus: profileData.accountStatus },
+    }).catch(() => {});
+
+    return NextResponse.json({ success: true });
+  } catch (err) {
+    console.error("[admin/authors DELETE]", sanitizeLog(err instanceof Error ? err.message : String(err)));
+    if (err instanceof Error && (err.message === "UNAUTHENTICATED" || err.message === "FORBIDDEN")) {
+      return NextResponse.json({ error: err.message }, { status: 403 });
+    }
+    return NextResponse.json({ error: "Internal error" }, { status: 500 });
+  }
+}

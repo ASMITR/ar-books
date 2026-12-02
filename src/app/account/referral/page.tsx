@@ -6,15 +6,17 @@ import { Gift, Users, Tag, Share2, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Refer a Friend — My Account" };
+export const dynamic = "force-dynamic";
 
 export default async function ReferralPage() {
   const user     = await getSessionUser();
-  const userDoc  = await adminDb.collection("users").doc(user!.uid).get();
+  if (!user) return null;
+  const userDoc  = await adminDb.collection("users").doc(user.uid).get();
   const userData = userDoc.data();
 
-  const referralCode: string  = userData?.referralCode ?? user!.uid.slice(0, 8).toUpperCase();
+  const referralCode: string  = userData?.referralCode ?? user.uid.slice(0, 8).toUpperCase();
   const referralCount: number = userData?.referralCount ?? 0;
-  const rewards               = await getReferralRewardsByReferrer(user!.uid);
+  const rewards               = await getReferralRewardsByReferrer(user.uid);
   const baseUrl               = process.env.NEXT_PUBLIC_BASE_URL ?? "https://arbooks.in";
   const referralLink          = `${baseUrl}/register?ref=${referralCode}`;
 
