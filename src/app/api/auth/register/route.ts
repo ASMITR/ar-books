@@ -69,9 +69,26 @@ export async function POST(req: NextRequest) {
     // Resolve referrer if a valid referral code was provided
     let referrerId: string | null = null;
     if (referralCode && typeof referralCode === "string") {
-      const referrer = await getUserByReferralCode(referralCode.trim().toUpperCase());
+      const code = referralCode.trim().toUpperCase();
+      // Primary: look up by referralCode field
+      const referrer = await getUserByReferralCode(code);
       if (referrer && referrer.uid !== userRecord.uid) {
         referrerId = referrer.uid;
+      } else if (!referrer && code.length === 8) {
+        // Fallback: older accounts may not have referralCode field written.
+        // The code is always uid.slice(0,8).toUpperCase(), so we can find
+        // any user whose uid starts with the code (case-insensitive).
+        const snap = await adminDb.collection("users")
+          .where("__name__", ">=", code.toLowerCase())
+          .where("__name__", "<", code.toLowerCase() + "\uf8ff")
+          .limit(5)
+          .get();
+        const match = snap.docs.find((d) => d.id.slice(0, 8).toUpperCase() === code && d.id !== userRecord.uid);
+        if (match) {
+          referrerId = match.id;
+          // Backfill so future lookups hit the indexed field
+          await adminDb.collection("users").doc(match.id).update({ referralCode: code, updatedAt: now });
+        }
       }
     }
 
