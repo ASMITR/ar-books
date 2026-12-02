@@ -13,6 +13,12 @@ const settingsSchema = z.object({
   maintenanceMode: z.boolean().optional(),
   announcementBar: z.string().max(300).optional(),
   announcementBarEnabled: z.boolean().optional(),
+  authorBio: z.string().max(2000).optional(),
+  authorPhotoUrl: z.string().url().or(z.literal("")).optional(),
+  homepageSettings: z.object({
+    heroHeadline: z.string().max(200).optional(),
+    heroSubtext: z.string().max(500).optional(),
+  }).optional(),
 });
 
 export async function GET() {

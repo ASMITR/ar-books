@@ -342,9 +342,10 @@ export async function getReferralRewardsByReferrer(referrerId: string) {
   const snap = await adminDb
     .collection("referralRewards")
     .where("referrerId", "==", referrerId)
-    .orderBy("createdAt", "desc")
     .get();
-  return snap.docs.map((d) => ({ id: d.id, ...d.data() } as import("@/types").ReferralReward));
+  return snap.docs
+    .map((d) => ({ id: d.id, ...d.data() } as import("@/types").ReferralReward))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 export async function getOfferRedemptionCountByCustomer(

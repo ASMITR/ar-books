@@ -1,4 +1,6 @@
+"use client";
 import Image from "next/image";
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 interface BookCoverProps {
@@ -19,6 +21,7 @@ const sizes = {
 
 export function BookCover({ src, title, size = "md", perspective = false, className, priority = false }: BookCoverProps) {
   const { w, h } = sizes[size];
+  const [imgError, setImgError] = useState(false);
 
   return (
     <div
@@ -32,7 +35,7 @@ export function BookCover({ src, title, size = "md", perspective = false, classN
         }),
       }}
     >
-      {src ? (
+      {src && !imgError ? (
         <Image
           src={src}
           alt={title}
@@ -41,6 +44,7 @@ export function BookCover({ src, title, size = "md", perspective = false, classN
           sizes={`${w}px`}
           loading={priority ? "eager" : "lazy"}
           priority={priority}
+          onError={() => setImgError(true)}
         />
       ) : (
         <div

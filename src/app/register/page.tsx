@@ -154,11 +154,19 @@ export default function RegisterPage() {
   };
 
   const sendWelcome = async (idToken: string, ref: string | null) => {
-    await fetch("/api/auth/register", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ idToken, referralCode: ref }),
-    }).catch(() => {});
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ idToken, referralCode: ref ?? undefined }),
+      });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        console.error("[register] post-registration failed:", json);
+      }
+    } catch (e) {
+      console.error("[register] sendWelcome error:", e);
+    }
   };
 
   // ── Step 1 — submit form, send OTP ───────────────────────────────────────

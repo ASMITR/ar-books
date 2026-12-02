@@ -15,6 +15,14 @@
         { "fieldPath": "offerId",    "order": "ASCENDING" },
         { "fieldPath": "customerId", "order": "ASCENDING" }
       ]
+    },
+    {
+      "collectionGroup": "referralRewards",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "referrerId", "order": "ASCENDING" },
+        { "fieldPath": "createdAt",  "order": "DESCENDING" }
+      ]
     }
   ],
   "fieldOverrides": [

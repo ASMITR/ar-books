@@ -16,6 +16,7 @@ export async function GET() {
     referralCode: userData?.referralCode ?? null,
     referralCount: userData?.referralCount ?? 0,
     rewards: rewards.map((r) => ({
+      id: r.id,
       referredEmail: r.referredEmail,
       couponCode: r.couponCode,
       createdAt: r.createdAt,

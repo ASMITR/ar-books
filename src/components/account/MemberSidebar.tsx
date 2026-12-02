@@ -22,15 +22,15 @@ type NavItem2 = NavSection | NavLink;
 const NAV: NavItem2[] = [
   { href: "/account/dashboard", label: "Overview",        icon: LayoutDashboard },
   { section: "Library" },
-  { href: "/account/library", label: "Purchased Books", icon: BookOpen },
+  { href: "/account/library",   label: "Purchased Books", icon: BookOpen        },
   { section: "Activity" },
-  { href: "/account/orders",    label: "My Orders",        icon: Receipt        },
-  { href: "/account/downloads", label: "Downloads",        icon: ArrowDownToLine },
-  { href: "/account/referral",  label: "Refer a Friend",   icon: Share2         },
+  { href: "/account/orders",    label: "My Orders",       icon: Receipt         },
+  { href: "/account/downloads", label: "Downloads",       icon: ArrowDownToLine },
+  { href: "/account/referral",  label: "Refer a Friend",  icon: Share2          },
   { section: "Account" },
-  { href: "/account/profile",  label: "Profile",          icon: UserCircle2    },
-  { href: "/account/security", label: "Security",         icon: ShieldCheck    },
-  { href: "/contact",          label: "Help & Support",   icon: HelpCircle     },
+  { href: "/account/profile",   label: "Profile",         icon: UserCircle2     },
+  { href: "/account/security",  label: "Security",        icon: ShieldCheck     },
+  { href: "/contact",           label: "Help & Support",  icon: HelpCircle      },
 ];
 
 function isActive(href: string, pathname: string) {
@@ -236,7 +236,7 @@ function SidebarContent({
 
         <Link
           href="/"
-          target="_blank"
+          onClick={onNavClick}
           className={cn(
             "group relative flex items-center gap-3 rounded-2xl transition-all duration-150 text-[#4A6358] hover:bg-white/[0.06] hover:text-[#8A9E94]",
             collapsed ? "justify-center w-10 h-10 mx-auto" : "px-3 py-2.5 w-full",

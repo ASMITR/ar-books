@@ -6,9 +6,9 @@ import { useState, useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import {
   ShoppingCart, Search, Menu, X, User, ChevronDown,
-  BookOpen, Library, LogOut, LayoutDashboard, Tag,
+  BookOpen, LogOut, LayoutDashboard,
   ArrowRight, Package, Heart, Home, Layers, Grid3x3,
-  Crown, Percent, FileText,
+  Percent, FileText,
 } from "lucide-react";
 import { useCart } from "@/hooks/useCart";
 import { useAuth } from "@/hooks/useAuth";
@@ -19,7 +19,6 @@ const navLinks = [
   { label: "Books",      href: "/books",      icon: BookOpen },
   { label: "Series",     href: "/series",     icon: Layers   },
   { label: "Categories", href: "/categories", icon: Grid3x3  },
-  { label: "Membership", href: "/membership", icon: Crown    },
   { label: "Offers",     href: "/#offers",    icon: Percent, noActive: true },
   { label: "Blog",       href: "/articles",   icon: FileText },
 ];
@@ -257,11 +256,9 @@ export function SiteHeader() {
                             </DropItem>
                           ) : (
                             <>
-                              <DropItem href="/account/dashboard"          icon={<User size={13} />}     onClick={() => setAccountOpen(false)}>My Account</DropItem>
-                              <DropItem href="/account/membership"         icon={<Tag size={13} />}      onClick={() => setAccountOpen(false)}>My Membership</DropItem>
-                              <DropItem href="/account/membership/library" icon={<Library size={13} />}  onClick={() => setAccountOpen(false)}>Member Library</DropItem>
-                              <DropItem href="/account/library"            icon={<BookOpen size={13} />} onClick={() => setAccountOpen(false)}>Purchased Books</DropItem>
-                              <DropItem href="/account/orders"             icon={<Package size={13} />}  onClick={() => setAccountOpen(false)}>My Orders</DropItem>
+                              <DropItem href="/account/dashboard" icon={<User size={13} />}     onClick={() => setAccountOpen(false)}>My Account</DropItem>
+                              <DropItem href="/account/library"   icon={<BookOpen size={13} />} onClick={() => setAccountOpen(false)}>Purchased Books</DropItem>
+                              <DropItem href="/account/orders"    icon={<Package size={13} />}  onClick={() => setAccountOpen(false)}>My Orders</DropItem>
                             </>
                           )}
                         </div>
@@ -406,11 +403,9 @@ export function SiteHeader() {
                   <DrawerItem href="/admin/dashboard" icon={<LayoutDashboard size={15} />} onClick={() => setMobileOpen(false)}>Admin Dashboard</DrawerItem>
                 ) : (
                   <>
-                    <DrawerItem href="/account/dashboard"          icon={<User size={15} />}     onClick={() => setMobileOpen(false)}>My Profile</DrawerItem>
-                    <DrawerItem href="/account/membership"         icon={<Tag size={15} />}      onClick={() => setMobileOpen(false)}>Membership</DrawerItem>
-                    <DrawerItem href="/account/membership/library" icon={<Library size={15} />}  onClick={() => setMobileOpen(false)}>Member Library</DrawerItem>
-                    <DrawerItem href="/account/library"            icon={<BookOpen size={15} />} onClick={() => setMobileOpen(false)}>Purchased Books</DrawerItem>
-                    <DrawerItem href="/account/orders"             icon={<Package size={15} />}  onClick={() => setMobileOpen(false)}>My Orders</DrawerItem>
+                    <DrawerItem href="/account/dashboard" icon={<User size={15} />}     onClick={() => setMobileOpen(false)}>My Profile</DrawerItem>
+                    <DrawerItem href="/account/library"   icon={<BookOpen size={15} />} onClick={() => setMobileOpen(false)}>Purchased Books</DrawerItem>
+                    <DrawerItem href="/account/orders"    icon={<Package size={15} />}  onClick={() => setMobileOpen(false)}>My Orders</DrawerItem>
                   </>
                 )}
               </>
