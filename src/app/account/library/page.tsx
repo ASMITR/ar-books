@@ -2,7 +2,6 @@ import { getSessionUser } from "@/lib/firebase/auth-server";
 import { getEntitlementsByCustomer } from "@/lib/firebase/firestore";
 import { adminDb } from "@/lib/firebase/admin";
 import { formatDate } from "@/lib/utils";
-import { formatINR } from "@/lib/currency";
 import Image from "next/image";
 import Link from "next/link";
 import { BookOpen, ShoppingBag, ArrowRight, Layers, BookMarked } from "lucide-react";
@@ -54,59 +53,61 @@ export default async function LibraryPage() {
       <PageHeader count={entitlements.length} />
 
       {/* Shelf grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4">
         {entitlements.map((ent, i) => {
           const book = books[i];
           if (!book) return null;
           return (
-            <div key={ent.id}
-              className="group bg-white border border-black/[0.06] hover:border-black/[0.12] hover:shadow-md transition-all duration-200 rounded-3xl overflow-hidden flex flex-col">
-              {/* Cover strip */}
-              <div className="relative h-[120px] sm:h-[130px] bg-gradient-to-br from-[#0D1F17] to-[#1a3528] overflow-hidden">
+            <article key={ent.id}
+              className="group relative flex flex-col bg-white rounded-2xl overflow-hidden border border-[#ECEAE5] h-full hover:border-[#203A2B]/20 hover:shadow-[0_8px_32px_rgba(0,0,0,0.09)] transition-all duration-300 ease-out">
+
+              {/* Cover — identical height/style to BookCard */}
+              <Link href={`/books/${book.slug}`} className="relative block bg-[#F2EFE9] shrink-0 h-[200px]" tabIndex={-1} aria-hidden>
                 {book.coverImageUrl ? (
-                  <Image src={book.coverImageUrl} alt={book.title} fill
-                    className="object-cover opacity-30 group-hover:opacity-40 transition-opacity scale-110" sizes="400px" />
-                ) : null}
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="relative w-[52px] h-[72px] rounded-xl overflow-hidden shadow-2xl border border-white/10">
-                    {book.coverImageUrl ? (
-                      <Image src={book.coverImageUrl} alt={book.title} fill className="object-cover" sizes="52px" />
-                    ) : (
-                      <div className="w-full h-full bg-[#203A2B] flex items-center justify-center">
-                        <BookOpen size={16} className="text-white/30" strokeWidth={1.5} />
-                      </div>
-                    )}
+                  <Image
+                    src={book.coverImageUrl}
+                    alt={book.title}
+                    fill
+                    className="object-contain p-5 transition-transform duration-500 ease-out group-hover:-translate-y-1 group-hover:scale-[1.04]"
+                    style={{ filter: "drop-shadow(0 6px 16px rgba(0,0,0,0.18))" }}
+                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                  />
+                ) : (
+                  <div className="absolute inset-0 flex items-center justify-center p-8">
+                    <div className="w-full h-full bg-[#203A2B] flex items-end p-3 rounded shadow-lg transition-transform duration-500 group-hover:-translate-y-1">
+                      <span className="font-heading text-white text-xs font-bold leading-tight line-clamp-3">{book.title}</span>
+                    </div>
                   </div>
-                </div>
-                <div className="absolute top-3 right-3">
-                  <span className="text-[9px] font-body font-bold uppercase tracking-wider bg-[#FFC928] text-[#0D1F17] px-2 py-0.5 rounded-full">PDF</span>
-                </div>
-              </div>
+                )}
+                <div className="absolute bottom-0 inset-x-0 h-8 bg-gradient-to-t from-white to-transparent pointer-events-none" />
+              </Link>
 
               {/* Info */}
-              <div className="flex flex-col flex-1 p-4 gap-3">
-                <div className="flex-1 min-w-0">
+              <div className="flex flex-col flex-1 p-4 gap-2.5">
+                <div className="flex flex-col gap-1">
                   <Link href={`/books/${book.slug}`}>
-                    <h3 className="font-heading text-[14px] font-bold text-[#111] hover:text-[#203A2B] transition-colors line-clamp-2 leading-snug">
+                    <h3 className="font-heading text-[13px] font-bold leading-snug text-[#111] hover:text-[#203A2B] transition-colors line-clamp-2">
                       {book.title}
                     </h3>
                   </Link>
-                  <p className="text-[11px] font-body text-[#B8B3AB] mt-0.5 truncate">{book.author}</p>
-                  <div className="flex items-center gap-2 mt-2 flex-wrap">
-                    <span className="text-[10px] font-body text-[#B8B3AB]">Purchased {formatDate(ent.createdAt)}</span>
-                    {book.priceRupees > 0 && (
-                      <span className="text-[11px] font-body font-bold text-[#203A2B] tabular-nums">{formatINR(book.priceRupees)}</span>
-                    )}
+                  <div className="flex items-center gap-1.5">
+                    <BookOpen size={9} className="text-[#C4BFB9] shrink-0" strokeWidth={2} />
+                    <p className="font-body text-[10px] text-[#C4BFB9] uppercase tracking-[0.1em] truncate">{book.author}</p>
                   </div>
                 </div>
-                <div className="flex gap-2">
-                  <Link href={`/read/${book.id}`}
-                    className="flex-1 flex items-center justify-center gap-1.5 bg-[#0D1F17] text-[#FFC928] font-body text-[10.5px] font-bold uppercase tracking-[0.1em] px-3 py-2.5 rounded-xl hover:bg-[#203A2B] transition-colors">
-                    <BookMarked size={11} /> Read
+
+                {/* Read button */}
+                <div className="mt-auto pt-2.5 border-t border-[#F0EDE8]">
+                  <Link
+                    href={`/read/${book.id}`}
+                    className="w-full flex items-center justify-center gap-1.5 bg-[#0D1F17] text-[#FFC928] font-body text-[10px] font-bold uppercase tracking-[0.12em] py-2.5 rounded-xl hover:bg-[#203A2B] active:scale-[0.98] transition-all duration-200"
+                  >
+                    <BookMarked size={10} strokeWidth={2.5} />
+                    Read Now
                   </Link>
                 </div>
               </div>
-            </div>
+            </article>
           );
         })}
       </div>

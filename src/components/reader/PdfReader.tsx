@@ -89,6 +89,10 @@ export default function PdfReader({ bookId, bookTitle, watermarkName, watermarkE
 
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // swipe
+  const swipeRef   = useRef<HTMLDivElement>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+
   // ── Load PDF ────────────────────────────────────────────────────────────────
   useEffect(() => {
     let cancelled = false;
@@ -266,6 +270,38 @@ export default function PdfReader({ bookId, bookTitle, watermarkName, watermarkE
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [numPages, page, viewMode]);
 
+  // ── Swipe gestures (single & double mode only) ───────────────────────────
+  useEffect(() => {
+    const el = swipeRef.current;
+    if (!el || viewMode === "scroll") return;
+
+    const onStart = (e: TouchEvent) => {
+      const t = e.touches[0];
+      touchStart.current = { x: t.clientX, y: t.clientY };
+    };
+
+    const onEnd = (e: TouchEvent) => {
+      if (!touchStart.current) return;
+      const t  = e.changedTouches[0];
+      const dx = t.clientX - touchStart.current.x;
+      const dy = t.clientY - touchStart.current.y;
+      touchStart.current = null;
+      if (Math.abs(dy) > Math.abs(dx) || Math.abs(dx) < 50) return; // vertical or too short
+      const s = viewMode === "double" ? 2 : 1;
+      setPage((p) => dx < 0
+        ? Math.min(p + s, numPages)   // swipe left  → next
+        : Math.max(p - s, 1),         // swipe right → prev
+      );
+    };
+
+    el.addEventListener("touchstart", onStart, { passive: true });
+    el.addEventListener("touchend",   onEnd,   { passive: true });
+    return () => {
+      el.removeEventListener("touchstart", onStart);
+      el.removeEventListener("touchend",   onEnd);
+    };
+  }, [viewMode, numPages]);
+
   const goTo = (n: number) => {
     const clamped = Math.max(1, Math.min(n, numPages));
     setPage(clamped);
@@ -426,7 +462,7 @@ export default function PdfReader({ bookId, bookTitle, watermarkName, watermarkE
           CANVAS AREA
       ════════════════════════════════════════════════════════════════════════ */}
       {viewMode === "single" && (
-        <div className="flex-1 overflow-auto flex justify-center items-start p-4 relative" style={{ background: BG[theme] }}>
+        <div ref={swipeRef} className="flex-1 overflow-auto flex justify-center items-start p-4 relative" style={{ background: BG[theme] }}>
           <canvas ref={canvasRef} className="shadow-2xl max-w-full" style={{ display: "block", opacity: rendering ? 0.35 : 1, transition: "opacity 0.2s" }} />
           {rendering && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 pointer-events-none">
@@ -437,7 +473,7 @@ export default function PdfReader({ bookId, bookTitle, watermarkName, watermarkE
       )}
 
       {viewMode === "double" && (
-        <div className="flex-1 overflow-auto flex justify-center items-start gap-4 p-4 relative" style={{ background: BG[theme] }}>
+        <div ref={swipeRef} className="flex-1 overflow-auto flex justify-center items-start gap-4 p-4 relative" style={{ background: BG[theme] }}>
           <canvas ref={canvasRef}  className="shadow-2xl max-w-[48%]" style={{ display: "block", opacity: rendering ? 0.35 : 1, transition: "opacity 0.2s" }} />
           <canvas ref={canvas2Ref} className="shadow-2xl max-w-[48%]" style={{ display: "block", opacity: rendering ? 0.35 : 1, transition: "opacity 0.2s" }} />
           {rendering && (
