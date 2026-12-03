@@ -61,7 +61,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       updatedAt: new Date().toISOString(),
     });
 
-    revalidateTag("books", { expire: 0 });
+    revalidateTag("books", "default");
     if (slug) revalidatePath(`/books/${slug}`, "page");
     revalidatePath("/books", "page");
 
@@ -120,7 +120,7 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
     // Hard-delete the book document itself
     batch.delete(adminDb.collection("books").doc(id));
     await batch.commit();
-    revalidateTag("books", { expire: 0 });
+    revalidateTag("books", "default");
     revalidatePath("/books", "page");
     return NextResponse.json({ success: true });
   } catch (err: unknown) {

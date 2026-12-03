@@ -1,5 +1,6 @@
 import { getSeriesBySlug, getBooksBySeries } from "@/lib/firebase/firestore";
 import { BookCard } from "@/components/book/BookCard";
+import { BuySeriesButton } from "@/components/book/BuySeriesButton";
 import { Breadcrumbs } from "@/components/shared/Breadcrumbs";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { notFound } from "next/navigation";
@@ -55,7 +56,6 @@ export default async function SeriesDetailPage({ params, searchParams }: Props) 
       <div className="bg-white border-b border-[#ECEAE5]">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-7 sm:py-10">
 
-          {/* Top row: back link */}
           <Link
             href="/series"
             className="inline-flex items-center gap-1.5 font-body text-[11px] text-[#999]
@@ -64,7 +64,6 @@ export default async function SeriesDetailPage({ params, searchParams }: Props) 
             ← All Series
           </Link>
 
-          {/* Main header row */}
           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-5">
 
             {/* Left: icon + title + description */}
@@ -80,7 +79,7 @@ export default async function SeriesDetailPage({ params, searchParams }: Props) 
                   {series.name}
                 </h1>
                 {series.description && (
-                  <p className="font-body text-[12px] sm:text-[13px] text-[#888] mt-2 leading-relaxed">
+                  <p className="font-body text-[12px] sm:text-[13px] text-[#888] mt-2 leading-relaxed max-w-xl">
                     {series.description}
                   </p>
                 )}
@@ -88,7 +87,7 @@ export default async function SeriesDetailPage({ params, searchParams }: Props) 
             </div>
 
             {/* Right: book count pill */}
-            <div className="flex items-center gap-2 sm:flex-col sm:items-end shrink-0">
+            <div className="shrink-0">
               <div className="inline-flex items-center gap-2 bg-[#F5F3F0] border border-[#ECEAE5]
                 px-4 py-2.5 rounded-xl">
                 <BookOpen size={13} className="text-[#203A2B]" strokeWidth={1.5} />
@@ -106,6 +105,13 @@ export default async function SeriesDetailPage({ params, searchParams }: Props) 
           </div>
         </div>
       </div>
+
+      {/* ── Buy Entire Series banner ── */}
+      <BuySeriesButton
+        books={books}
+        seriesName={series.name}
+        bundlePriceRupees={series.seriesBundlePriceRupees}
+      />
 
       {/* ── Books grid ── */}
       <section className="py-10 lg:py-14">

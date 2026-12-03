@@ -20,9 +20,10 @@ interface FormState {
   sortOrder: number;
   visible: boolean;
   coverImageUrl: string;
+  seriesBundlePriceRupees: string; // string for input, parsed on save
 }
 
-const defaultForm: FormState = { name: "", slug: "", description: "", sortOrder: 0, visible: true, coverImageUrl: "" };
+const defaultForm: FormState = { name: "", slug: "", description: "", sortOrder: 0, visible: true, coverImageUrl: "", seriesBundlePriceRupees: "" };
 
 function autoSlug(name: string) {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
@@ -57,7 +58,7 @@ export default function AdminSeriesPage() {
 
   const openEdit = (s: Series) => {
     setEditTarget(s);
-    setForm({ name: s.name, slug: s.slug, description: s.description ?? "", sortOrder: s.sortOrder, visible: s.visible, coverImageUrl: s.coverImageUrl ?? "" });
+    setForm({ name: s.name, slug: s.slug, description: s.description ?? "", sortOrder: s.sortOrder, visible: s.visible, coverImageUrl: s.coverImageUrl ?? "", seriesBundlePriceRupees: s.seriesBundlePriceRupees != null ? String(s.seriesBundlePriceRupees) : "" });
     setError(null);
     setModalOpen(true);
   };
@@ -89,7 +90,12 @@ export default function AdminSeriesPage() {
       const res = await fetch(url, {
         method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, sortOrder: Number(form.sortOrder), coverImageUrl: form.coverImageUrl || null }),
+        body: JSON.stringify({
+          ...form,
+          sortOrder: Number(form.sortOrder),
+          coverImageUrl: form.coverImageUrl || null,
+          seriesBundlePriceRupees: form.seriesBundlePriceRupees !== "" ? Number(form.seriesBundlePriceRupees) : null,
+        }),
       });
       const json = await res.json();
       if (!json.success) throw new Error(json.error ?? "Failed to save");
@@ -280,6 +286,21 @@ export default function AdminSeriesPage() {
                 <span className="text-[14px] font-body text-[#555]">Visible on site</span>
               </label>
             </div>
+          </div>
+          <div>
+            <label className={labelCls}>Bundle Price (₹) — optional</label>
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              className={inputCls}
+              value={form.seriesBundlePriceRupees}
+              onChange={(e) => setForm((f) => ({ ...f, seriesBundlePriceRupees: e.target.value }))}
+              placeholder="e.g. 799 — leave blank to use sum of book prices"
+            />
+            <p className="text-[11px] font-body text-[#b0aca6] mt-1.5">
+              When set, the &ldquo;Buy Entire Series&rdquo; button shows this discounted price instead of the sum.
+            </p>
           </div>
           {error && <p className="text-[13px] text-red-600 bg-red-50 border border-red-200 rounded-lg px-3 py-2">{error}</p>}
           <div className="flex gap-3 pt-1">

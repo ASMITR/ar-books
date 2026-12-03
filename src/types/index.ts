@@ -14,6 +14,7 @@ export interface Series {
   author?: string;           // display name
   submissionStatus?: SubmissionStatus;
   ownerFeedback?: string;
+  seriesBundlePriceRupees?: number | null;
   sortOrder: number;
   visible: boolean;
   createdAt: string;

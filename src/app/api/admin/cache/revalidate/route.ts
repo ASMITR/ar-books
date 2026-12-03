@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { requireAdmin } from "@/lib/firebase/auth-server";
 
-const ALL_TAGS = ["books", "categories", "articles", "settings", "offers", "membershipPlans"] as const;
+const ALL_TAGS = ["books", "categories", "articles", "settings", "offers", "membershipPlans", "series"] as const;
 
 export async function POST() {
   try {

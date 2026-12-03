@@ -13,7 +13,7 @@ export async function GET() {
   const rewards = await getReferralRewardsByReferrer(user.uid);
 
   return NextResponse.json({
-    referralCode: userData?.referralCode ?? null,
+    referralCode: userData?.referralCode ?? user.uid.slice(0, 8).toUpperCase(),
     referralCount: userData?.referralCount ?? 0,
     rewards: rewards.map((r) => ({
       id: r.id,

@@ -129,6 +129,7 @@ export const seriesSchema = z.object({
   coverImageUrl: z.preprocess((v) => (v === "" ? null : v), z.string().url().nullable().optional()),
   sortOrder: z.number().int().default(0),
   visible: z.boolean().default(true),
+  seriesBundlePriceRupees: z.number().positive().nullable().optional(),
 });
 
 export const couponSchema = z.object({
