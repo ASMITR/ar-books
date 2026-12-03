@@ -6,10 +6,10 @@ import { usePathname } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 import { useState, useEffect, useRef } from "react";
 import {
-  LayoutDashboard, BookOpen, ShoppingBag, Download,
+  LayoutDashboard, BookOpen, ShoppingBag,
   User, Shield, HelpCircle, LogOut, Menu, X,
   Gift, ChevronRight, Receipt,
-  ArrowDownToLine, Share2, ShieldCheck, UserCircle2,
+  Share2, ShieldCheck, UserCircle2,
   Sparkles, ExternalLink,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -25,7 +25,6 @@ const NAV: NavItem2[] = [
   { href: "/account/library",   label: "Purchased Books", icon: BookOpen        },
   { section: "Activity" },
   { href: "/account/orders",    label: "My Orders",       icon: Receipt         },
-  { href: "/account/downloads", label: "Downloads",       icon: ArrowDownToLine },
   { href: "/account/referral",  label: "Refer a Friend",  icon: Share2          },
   { section: "Account" },
   { href: "/account/profile",   label: "Profile",         icon: UserCircle2     },

@@ -7,7 +7,7 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   BookOpen, ShoppingBag, Banknote, ArrowRight,
-  Download, TrendingUp, Gift, Share2,
+  TrendingUp, Gift, Share2,
   CheckCircle2, Clock, Package, Layers,
 } from "lucide-react";
 import type { Metadata } from "next";
@@ -222,12 +222,11 @@ export default async function AccountDashboardPage() {
           </div>
 
           {/* Quick actions row */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 lg:gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 lg:gap-4">
             {[
-              { href: "/account/library",   label: "Library",   icon: BookOpen,   bg: "#F0F5F2", color: "#203A2B" },
-              { href: "/account/downloads", label: "Downloads", icon: Download,   bg: "#EEF2FF", color: "#6366f1" },
-              { href: "/account/orders",    label: "Orders",    icon: TrendingUp, bg: "#FFFBEB", color: "#d97706" },
-              { href: "/account/referral",  label: "Referral",  icon: Gift,       bg: "#FFF0F9", color: "#db2777" },
+              { href: "/account/library",  label: "Library",  icon: BookOpen,   bg: "#F0F5F2", color: "#203A2B" },
+              { href: "/account/orders",   label: "Orders",   icon: TrendingUp, bg: "#FFFBEB", color: "#d97706" },
+              { href: "/account/referral", label: "Referral", icon: Gift,       bg: "#FFF0F9", color: "#db2777" },
             ].map(({ href, label, icon: Icon, bg, color }) => (
               <Link
                 key={href}
@@ -298,14 +297,12 @@ export default async function AccountDashboardPage() {
                         </p>
                         <p className="text-[10.5px] font-body text-[#B8B3AB] mt-0.5 truncate">{book.author}</p>
                       </Link>
-                      <a
-                        href={`/api/downloads/secure?bookId=${book.id}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="shrink-0 w-7 h-7 rounded-xl bg-[#F2EFE9] hover:bg-[#0D1F17] flex items-center justify-center transition-colors group/dl"
+                      <Link
+                        href={`/read/${book.id}`}
+                        className="shrink-0 w-7 h-7 rounded-xl bg-[#F2EFE9] hover:bg-[#0D1F17] flex items-center justify-center transition-colors group/rd"
                       >
-                        <Download size={11} className="text-[#203A2B] group-hover/dl:text-[#FFC928] transition-colors" strokeWidth={2} />
-                      </a>
+                        <BookOpen size={11} className="text-[#203A2B] group-hover/rd:text-[#FFC928] transition-colors" strokeWidth={2} />
+                      </Link>
                     </div>
                   );
                 })}

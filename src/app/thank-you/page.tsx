@@ -4,15 +4,13 @@ import { adminDb } from "@/lib/firebase/admin";
 import { formatDate } from "@/lib/utils";
 import { formatINR } from "@/lib/currency";
 import {
-  Download, BookOpen, XCircle, Clock, CheckCircle2,
+  BookOpen, XCircle, Clock, CheckCircle2,
   Mail, ArrowRight, Library, ShoppingBag, Check, RefreshCw,
   Tag,
 } from "lucide-react";
 import type { Order } from "@/types";
 import type { Metadata } from "next";
 import { CopyButton } from "@/components/shared/CopyButton";
-import { DownloadCard } from "@/components/shared/DownloadCard";
-import { AutoDownloader } from "@/components/shared/AutoDownloader";
 
 export const metadata: Metadata = { title: "Thank You for Your Purchase — AR Books" };
 
@@ -141,8 +139,8 @@ export default async function ThankYouPage({ searchParams }: Props) {
                 <span className="text-[#203A2B]">{firstName}!</span>
               </h1>
               <p className="font-body text-[13px] sm:text-[14px] text-[#777970] leading-relaxed mt-3 max-w-md mx-auto">
-                Your {order.items.length === 1 ? "eBook is" : "eBooks are"} ready to download. A receipt
-                and download link have been emailed to you.
+                Your {order.items.length === 1 ? "eBook is" : "eBooks are"} ready to read. A receipt
+                has been emailed to you.
               </p>
             </div>
 
@@ -223,52 +221,6 @@ export default async function ThankYouPage({ searchParams }: Props) {
           )}
         </div>
 
-        {/* ── Auto-download all purchased books ───────────────────────── */}
-        <AutoDownloader bookIds={order.items.map((item) => item.bookId)} />
-
-        {/* ── Downloads ────────────────────────────────────────────────── */}
-        <div className="bg-[#FFFCF7] border border-[#E6DFD5] overflow-hidden">
-
-          {/* Section header */}
-          <div className="flex items-center justify-between px-6 py-4 bg-[#F5EFE6] border-b border-[#E6DFD5]">
-            <div className="flex items-center gap-2.5">
-              <div className="w-5 h-5 bg-[#203A2B] flex items-center justify-center shrink-0">
-                <Download size={10} className="text-[#FFFCF7]" strokeWidth={2.5} />
-              </div>
-              <h2 className="font-heading text-[17px] font-bold text-[#242824]">Your Downloads</h2>
-            </div>
-            <span className="font-body text-[10px] font-semibold text-[#A8B5A0] bg-[#FFFCF7] border border-[#E6DFD5] px-2.5 py-1">
-              {order.items.length} {order.items.length === 1 ? "eBook" : "eBooks"}
-            </span>
-          </div>
-
-          <div className="p-5 sm:p-6 flex flex-col gap-3">
-            {order.items.map((item, i) => (
-              <DownloadCard
-                key={item.bookId}
-                title={item.title}
-                coverImageUrl={item.coverImageUrl}
-                priceRupees={item.priceRupees}
-                downloadUrl={`/api/downloads/secure?bookId=${item.bookId}`}
-                index={i}
-              />
-            ))}
-
-            {/* Library tip */}
-            <div className="flex items-start gap-3 mt-1 px-4 py-3.5 bg-[#F5EFE6] border border-[#E6DFD5]">
-              <Library size={13} className="text-[#203A2B] mt-0.5 shrink-0" strokeWidth={2} />
-              <p className="font-body text-[11px] text-[#555] leading-relaxed">
-                All purchases are saved to{" "}
-                <Link href="/account/library"
-                  className="font-semibold text-[#203A2B] underline underline-offset-2 hover:text-[#315B55]">
-                  My Library
-                </Link>
-                {" "}— re-download anytime, on any device.
-              </p>
-            </div>
-          </div>
-        </div>
-
         {/* ── What's next ──────────────────────────────────────────────── */}
         <div className="bg-[#FFFCF7] border border-[#E6DFD5] overflow-hidden">
 
@@ -292,15 +244,9 @@ export default async function ThankYouPage({ searchParams }: Props) {
               },
               {
                 href:  "/account/orders",
-                Icon:  Download,
+                Icon:  BookOpen,
                 title: "My Orders",
                 sub:   "View history & receipts",
-              },
-              {
-                href:  "/account/downloads",
-                Icon:  BookOpen,
-                title: "Downloads",
-                sub:   "Manage all your downloads",
               },
             ].map(({ href, Icon, title, sub }, i) => (
               <Link key={href} href={href}

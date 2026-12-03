@@ -13,6 +13,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   compress: true,
   serverExternalPackages: ["firebase-admin", "jose", "jwks-rsa"],
+  // pdfjs-dist is client-only — prevent server-side bundling
+  transpilePackages: [],
   experimental: {
     agentUpgrade: "security",
   },
@@ -28,6 +30,16 @@ const nextConfig: NextConfig = {
       { source: "/.env",          headers: denyHeaders },
       { source: "/.env.:path*",   headers: denyHeaders },
       { source: "/.gitignore",    headers: denyHeaders },
+      // Reader page: override X-Frame-Options to SAMEORIGIN (fullscreen API needs it)
+      {
+        source: "/read/:path*",
+        headers: [
+          ...securityHeaders.filter((h) => h.key !== "X-Frame-Options"),
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Cache-Control", value: "no-store, private" },
+        ],
+      },
       { source: "/(.*)", headers: securityHeaders },
       ...(isProd ? [
         {

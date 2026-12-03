@@ -21,6 +21,7 @@
     "firebase-admin": "^12.7.0",
     "lucide-react": "^1.61.0",
     "next": "16.4.6",
+    "pdfjs-dist": "^4.9.155",
     "razorpay": "^2.9.8",
     "react": "19.3.0",
     "react-dom": "19.3.0",

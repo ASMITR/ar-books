@@ -4,12 +4,11 @@
  */
 import Link from "next/link";
 import {
-  Download, BookOpen, Library, ShoppingBag,
+  BookOpen, Library, ShoppingBag,
   ArrowRight, Check, Mail, CheckCircle2, Tag,
 } from "lucide-react";
 import type { Metadata } from "next";
 import { CopyButton } from "@/components/shared/CopyButton";
-import { DownloadCard } from "@/components/shared/DownloadCard";
 import { formatDate } from "@/lib/utils";
 import { formatINR } from "@/lib/currency";
 
@@ -83,7 +82,7 @@ export default function ThankYouDemoPage() {
                 <span className="text-[#203A2B]">{firstName}!</span>
               </h1>
               <p className="font-body text-[13px] sm:text-[14px] text-[#777970] leading-relaxed mt-3 max-w-md mx-auto">
-                Your eBooks are ready to download. A receipt and download link have been emailed to you.
+                Your eBooks are ready to read. A receipt has been emailed to you.
               </p>
             </div>
 
@@ -151,45 +150,6 @@ export default function ThankYouDemoPage() {
           </div>
         </div>
 
-        {/* ── Downloads ────────────────────────────────────────────────── */}
-        <div className="bg-[#FFFCF7] border border-[#E6DFD5] overflow-hidden">
-          <div className="flex items-center justify-between px-6 py-4 bg-[#F5EFE6] border-b border-[#E6DFD5]">
-            <div className="flex items-center gap-2.5">
-              <div className="w-5 h-5 bg-[#203A2B] flex items-center justify-center shrink-0">
-                <Download size={10} className="text-[#FFFCF7]" strokeWidth={2.5} />
-              </div>
-              <h2 className="font-heading text-[17px] font-bold text-[#242824]">Your Downloads</h2>
-            </div>
-            <span className="font-body text-[10px] font-semibold text-[#A8B5A0] bg-[#FFFCF7] border border-[#E6DFD5] px-2.5 py-1">
-              {MOCK.items.length} eBooks
-            </span>
-          </div>
-
-          <div className="p-5 sm:p-6 flex flex-col gap-3">
-            {MOCK.items.map((item, i) => (
-              <DownloadCard
-                key={item.bookId}
-                title={item.title}
-                coverImageUrl={item.coverImageUrl}
-                priceRupees={item.priceRupees}
-                downloadUrl="#"
-                index={i}
-              />
-            ))}
-            <div className="flex items-start gap-3 mt-1 px-4 py-3.5 bg-[#F5EFE6] border border-[#E6DFD5]">
-              <Library size={13} className="text-[#203A2B] mt-0.5 shrink-0" strokeWidth={2} />
-              <p className="font-body text-[11px] text-[#555] leading-relaxed">
-                All purchases are saved to{" "}
-                <Link href="/account/library"
-                  className="font-semibold text-[#203A2B] underline underline-offset-2 hover:text-[#315B55]">
-                  My Library
-                </Link>
-                {" "}— re-download anytime, on any device.
-              </p>
-            </div>
-          </div>
-        </div>
-
         {/* ── What's next ──────────────────────────────────────────────── */}
         <div className="bg-[#FFFCF7] border border-[#E6DFD5] overflow-hidden">
           <div className="px-6 py-4 bg-[#F5EFE6] border-b border-[#E6DFD5]">
@@ -198,10 +158,9 @@ export default function ThankYouDemoPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-[#EDE9E0]">
             {[
-              { href: "/account/library",   Icon: Library,     title: "My Library",   sub: "All your books in one place"    },
-              { href: "/books",              Icon: ShoppingBag, title: "Browse More",  sub: "Explore the full collection"    },
-              { href: "/account/orders",     Icon: Download,    title: "My Orders",    sub: "View history & receipts"        },
-              { href: "/account/downloads",  Icon: BookOpen,    title: "Downloads",    sub: "Manage all your downloads"      },
+              { href: "/account/library", Icon: Library,     title: "My Library",  sub: "All your books in one place"  },
+              { href: "/books",           Icon: ShoppingBag, title: "Browse More", sub: "Explore the full collection"  },
+              { href: "/account/orders",  Icon: BookOpen,    title: "My Orders",   sub: "View history & receipts"      },
             ].map(({ href, Icon, title, sub }, i) => (
               <Link key={href} href={href}
                 className={`group flex items-center gap-4 px-6 py-5 hover:bg-[#F5EFE6] transition-colors

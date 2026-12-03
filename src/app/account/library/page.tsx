@@ -5,7 +5,7 @@ import { formatDate } from "@/lib/utils";
 import { formatINR } from "@/lib/currency";
 import Image from "next/image";
 import Link from "next/link";
-import { BookOpen, ShoppingBag, ArrowRight, Download, Layers } from "lucide-react";
+import { BookOpen, ShoppingBag, ArrowRight, Layers, BookMarked } from "lucide-react";
 import type { Metadata } from "next";
 import type { Book } from "@/types";
 
@@ -99,12 +99,12 @@ export default async function LibraryPage() {
                     )}
                   </div>
                 </div>
-                <a href={`/api/downloads/secure?bookId=${book.id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-center gap-2 bg-[#0D1F17] text-[#FFC928] font-body text-[10.5px] font-bold uppercase tracking-[0.1em] px-4 py-2.5 rounded-xl hover:bg-[#203A2B] transition-colors">
-                  <Download size={11} /> Download PDF
-                </a>
+                <div className="flex gap-2">
+                  <Link href={`/read/${book.id}`}
+                    className="flex-1 flex items-center justify-center gap-1.5 bg-[#0D1F17] text-[#FFC928] font-body text-[10.5px] font-bold uppercase tracking-[0.1em] px-3 py-2.5 rounded-xl hover:bg-[#203A2B] transition-colors">
+                    <BookMarked size={11} /> Read
+                  </Link>
+                </div>
               </div>
             </div>
           );
