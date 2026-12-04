@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Resend } from "resend";
 import { rateLimit } from "@/lib/ratelimit";
+import { adminDb } from "@/lib/firebase/admin";
 import { z } from "zod";
 
 function escapeHtml(s: string): string {
@@ -35,6 +36,13 @@ export async function POST(req: NextRequest) {
   }
 
   const { name, email, subject, message } = parsed.data;
+
+  // Save to Firestore
+  await adminDb.collection("contactMessages").add({
+    name, email, subject, message,
+    read: false,
+    createdAt: new Date().toISOString(),
+  });
 
   const resend = new Resend(process.env.RESEND_API_KEY!);
   const FROM = process.env.EMAIL_FROM ?? "AR Books <noreply@arbooks.in>";

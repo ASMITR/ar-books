@@ -421,6 +421,17 @@ export interface Review {
   createdAt: string;
 }
 
+// ─── Contact Message ─────────────────────────────────────────────────────────
+export interface ContactMessage {
+  id: string;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  read: boolean;
+  createdAt: string;
+}
+
 // ─── API Response ────────────────────────────────────────────────────────────
 export interface ApiResponse<T = unknown> {
   success: boolean;

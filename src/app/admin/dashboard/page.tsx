@@ -8,7 +8,7 @@ import type { Order } from "@/types";
 import {
   BookOpen, ShoppingBag, Users, TrendingUp,
   Clock, RefreshCw, DollarSign, BookMarked,
-  PlusCircle, Tag, FileText, Settings, ArrowRight,
+  PlusCircle, Tag, FileText, Settings, ArrowRight, Mail,
 } from "lucide-react";
 import { AdminButton } from "@/components/admin/AdminButton";
 import { ClearCacheButton } from "@/components/admin/ClearCacheButton";
@@ -34,6 +34,7 @@ export default async function AdminDashboardPage() {
     publishedSnap, draftSnap,
     paidSnap, pendingSnap, refundedSnap,
     recentOrdersSnap, customersSnap,
+    recentMsgsSnap, unreadMsgsSnap,
   ] = await Promise.all([
     adminDb.collection("books").where("published", "==", true).select().get(),
     adminDb.collection("books").where("published", "==", false).select().get(),
@@ -42,6 +43,8 @@ export default async function AdminDashboardPage() {
     adminDb.collection("orders").where("paymentStatus", "==", "refunded").select("totalRupees").get(),
     adminDb.collection("orders").orderBy("createdAt", "desc").limit(8).get(),
     adminDb.collection("users").where("emailVerified", "==", true).select().get(),
+    adminDb.collection("contactMessages").orderBy("createdAt", "desc").limit(3).get(),
+    adminDb.collection("contactMessages").where("read", "==", false).select().get(),
   ]);
 
   const publishedBooks = publishedSnap.size;
@@ -51,6 +54,8 @@ export default async function AdminDashboardPage() {
   const netSales       = paidOrders.reduce((s, o) => s + o.totalRupees, 0);
   const refundTotal    = refundedOrders.reduce((s, o) => s + o.totalRupees, 0);
   const recentOrders   = recentOrdersSnap.docs.map((d) => ({ id: d.id, ...d.data() } as Order));
+  const recentMessages = recentMsgsSnap.docs.map((d) => ({ id: d.id, ...d.data() } as import("@/types").ContactMessage));
+  const unreadCount    = unreadMsgsSnap.size;
   const totalOrders    = paidSnap.size + pendingSnap.size + refundedSnap.size;
 
   const now = new Date();
@@ -195,6 +200,48 @@ export default async function AdminDashboardPage() {
                   </Link>
                 ))}
               </div>
+            </div>
+
+            {/* Recent messages */}
+            <div className="bg-white border border-[#E8E4DE] rounded-2xl overflow-hidden shadow-sm">
+              <div className="flex items-center justify-between px-5 py-4 border-b border-[#EDE9E3]">
+                <div className="flex items-center gap-2">
+                  <h2 className="font-heading text-[15px] font-bold text-[#0a0a0a] tracking-tight">Messages</h2>
+                  {unreadCount > 0 && (
+                    <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-[#203A2B] text-white text-[10px] font-bold">{unreadCount}</span>
+                  )}
+                </div>
+                <Link href="/admin/messages"
+                  className="inline-flex items-center gap-1 text-[12px] font-body text-[#999] hover:text-[#0a0a0a] font-semibold transition-colors">
+                  View all <ArrowRight size={11} />
+                </Link>
+              </div>
+              {recentMessages.length === 0 ? (
+                <div className="px-5 py-8 text-center">
+                  <Mail size={22} className="text-[#ddd] mx-auto mb-2" />
+                  <p className="text-[12px] font-body text-[#bbb]">No messages yet.</p>
+                </div>
+              ) : (
+                <div className="divide-y divide-[#F4F1EC]">
+                  {recentMessages.map((msg) => (
+                    <Link key={msg.id} href="/admin/messages"
+                      className="flex items-start gap-3 px-4 py-3 hover:bg-[#FAF9F6] transition-colors">
+                      <div className="mt-0.5 shrink-0">
+                        {msg.read
+                          ? <Mail size={13} className="text-[#C0BBB3]" />
+                          : <Mail size={13} className="text-[#203A2B]" />}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-1">
+                          <p className={`text-[12px] font-body truncate ${msg.read ? "text-[#888] font-medium" : "text-[#0a0a0a] font-bold"}`}>{msg.name}</p>
+                          <span className="text-[10px] font-body text-[#C0BBB3] shrink-0">{formatDate(msg.createdAt)}</span>
+                        </div>
+                        <p className="text-[11px] font-body text-[#bbb] truncate mt-0.5">{msg.subject}</p>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Catalog summary */}

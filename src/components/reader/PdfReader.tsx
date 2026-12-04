@@ -41,16 +41,20 @@ async function renderToCanvas(
   watermarkName: string,
   watermarkEmail: string,
 ): Promise<RenderTask> {
-  const viewport = pdfPage.getViewport({ scale: sc });
+  const dpr = window.devicePixelRatio || 1;
+  const viewport = pdfPage.getViewport({ scale: sc * dpr });
   canvas.width  = viewport.width;
   canvas.height = viewport.height;
+  canvas.style.width  = `${viewport.width / dpr}px`;
+  canvas.style.height = `${viewport.height / dpr}px`;
   const ctx = canvas.getContext("2d")!;
   const task = pdfPage.render({ canvasContext: ctx, viewport });
   await task.promise;
   // watermark
+  const dprW = window.devicePixelRatio || 1;
   ctx.save();
   ctx.globalAlpha = 0.07;
-  ctx.font = `bold ${Math.max(14, viewport.width / 30)}px sans-serif`;
+  ctx.font = `bold ${Math.max(14, (viewport.width / dprW) / 30)}px sans-serif`;
   ctx.fillStyle = "#888";
   ctx.translate(viewport.width / 2, viewport.height / 2);
   ctx.rotate(-Math.PI / 6);

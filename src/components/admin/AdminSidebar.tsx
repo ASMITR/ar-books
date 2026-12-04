@@ -52,6 +52,7 @@ const NAV: NavEntry[] = [
   {
     group: "System", icon: Settings,
     items: [
+      { href: "/admin/messages",     label: "Messages",     icon: MessageSquare },
       { href: "/admin/settings",     label: "Settings",     icon: Settings    },
       { href: "/admin/data-manager", label: "Data Manager", icon: DatabaseZap },
     ],
