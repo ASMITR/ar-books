@@ -170,10 +170,8 @@ export default async function BookPage({ params }: Props) {
 
               {/* Free sample */}
               {(book.previewPdfPath || book.previewPdfUrl) ? (
-                <a
-                  href={`/api/downloads/preview?bookId=${book.id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <Link
+                  href={`/read/sample/${book.id}`}
                   className="group w-full flex items-center gap-3 bg-white border border-[#ECEAE5] rounded-2xl
                     text-[#444] font-body text-[11px] font-bold uppercase tracking-[0.12em]
                     px-5 py-3.5 hover:border-[#203A2B] hover:bg-[#0D1F17] hover:text-white
@@ -182,7 +180,7 @@ export default async function BookPage({ params }: Props) {
                   <Eye size={14} className="shrink-0" />
                   <span className="flex-1">Read Free Sample Chapter</span>
                   <ArrowRight size={12} className="opacity-30 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all duration-200" />
-                </a>
+                </Link>
               ) : (
                 <div className="flex items-center gap-3 border border-dashed border-[#E2DDD8] bg-[#F7F5F2]
                   text-[#C4BFB9] font-body text-[11px] font-bold uppercase tracking-[0.12em]
@@ -343,16 +341,14 @@ export default async function BookPage({ params }: Props) {
                         Get a taste of the writing before you buy — no sign-up required.
                       </p>
                     </div>
-                    <a
-                      href={`/api/downloads/preview?bookId=${book.id}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
+                    <Link
+                      href={`/read/sample/${book.id}`}
                       className="shrink-0 inline-flex items-center gap-2 bg-[#FFC928] text-[#0D1F17]
                         font-body text-[11px] font-bold uppercase tracking-[0.15em]
                         px-6 py-3 rounded-xl hover:bg-[#FFD54F] transition-colors shadow-sm whitespace-nowrap"
                     >
                       <Eye size={13} /> Read Sample
-                    </a>
+                    </Link>
                   </div>
                 </div>
               ) : (

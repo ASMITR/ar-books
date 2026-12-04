@@ -18,6 +18,10 @@ interface Props {
   watermarkName: string;
   watermarkEmail: string;
   initialPage?: number;
+  /** Override the PDF stream URL. Defaults to /api/reader/stream?bookId=… */
+  streamUrl?: string;
+  /** If true, progress is not saved */
+  readOnly?: boolean;
 }
 
 type Theme    = "dark" | "sepia" | "light";
@@ -66,11 +70,12 @@ async function renderToCanvas(
 }
 
 // ── main component ────────────────────────────────────────────────────────────
-export default function PdfReader({ bookId, bookTitle, watermarkName, watermarkEmail, initialPage = 1 }: Props) {
+export default function PdfReader({ bookId, bookTitle, watermarkName, watermarkEmail, initialPage = 1, streamUrl, readOnly }: Props) {
   const [pdf, setPdf]             = useState<PDFDocumentProxy | null>(null);
   const [numPages, setNumPages]   = useState(0);
   const [page, setPage]           = useState(initialPage);
   const [scale, setScale]         = useState(1.2);
+  const [fitScale, setFitScale]   = useState(1.2);
   const [theme, setTheme]         = useState<Theme>("dark");
   const [viewMode, setViewMode]   = useState<ViewMode>("single");
   const [loading, setLoading]     = useState(true);
@@ -80,10 +85,13 @@ export default function PdfReader({ bookId, bookTitle, watermarkName, watermarkE
   const [showBookmarks, setShowBookmarks] = useState(false);
 
   // single / double view
-  const canvasRef  = useRef<HTMLCanvasElement>(null);
-  const canvas2Ref = useRef<HTMLCanvasElement>(null);
+  const canvasRef      = useRef<HTMLCanvasElement>(null);
+  const canvas2Ref     = useRef<HTMLCanvasElement>(null);
+  const canvasAreaRef  = useRef<HTMLDivElement>(null);
   const renderTaskRef  = useRef<RenderTask | null>(null);
   const renderTask2Ref = useRef<RenderTask | null>(null);
+  const renderingRef   = useRef(false);
+  const pendingRender  = useRef<{ page: number; scale: number; mode: ViewMode } | null>(null);
 
   // scroll view
   const scrollContainerRef = useRef<HTMLDivElement>(null);
@@ -97,6 +105,18 @@ export default function PdfReader({ bookId, bookTitle, watermarkName, watermarkE
   const swipeRef   = useRef<HTMLDivElement>(null);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
 
+  // ── Compute fit-to-width scale from first page ──────────────────────────────
+  const computeFitScale = useCallback(async (doc: PDFDocumentProxy) => {
+    if (!canvasAreaRef.current) return;
+    const containerW = canvasAreaRef.current.clientWidth - 32; // 32 = p-4 * 2
+    if (containerW <= 0) return;
+    const firstPage = await doc.getPage(1);
+    const viewport  = firstPage.getViewport({ scale: 1 });
+    const fit       = Math.max(0.5, Math.min(containerW / viewport.width, MAX_SCALE));
+    setFitScale(fit);
+    setScale(fit);
+  }, []);
+
   // ── Load PDF ────────────────────────────────────────────────────────────────
   useEffect(() => {
     let cancelled = false;
@@ -104,13 +124,14 @@ export default function PdfReader({ bookId, bookTitle, watermarkName, watermarkE
     setError(null);
 
     pdfjsLib.getDocument({
-      url: `/api/reader/stream?bookId=${bookId}`,
-      withCredentials: true,
+      url: streamUrl ?? `/api/reader/stream?bookId=${bookId}`,
+      withCredentials: !streamUrl,
     }).promise.then((doc) => {
       if (cancelled) return;
       setPdf(doc);
       setNumPages(doc.numPages);
       setLoading(false);
+      computeFitScale(doc);
     }).catch((err) => {
       if (cancelled) return;
       console.error("[PdfReader] load error", err);
@@ -119,7 +140,19 @@ export default function PdfReader({ bookId, bookTitle, watermarkName, watermarkE
     });
 
     return () => { cancelled = true; };
-  }, [bookId]);
+  }, [bookId, computeFitScale]);
+
+  // ── Recompute fit scale on container resize ──────────────────────────────────
+  useEffect(() => {
+    if (!pdf || !canvasAreaRef.current) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const ro = new ResizeObserver(() => {
+      clearTimeout(timer);
+      timer = setTimeout(() => computeFitScale(pdf), 150);
+    });
+    ro.observe(canvasAreaRef.current);
+    return () => { ro.disconnect(); clearTimeout(timer); };
+  }, [pdf, computeFitScale]);
 
   // ── Single / Double page render ─────────────────────────────────────────────
   const renderSingleDouble = useCallback(async (
@@ -128,14 +161,22 @@ export default function PdfReader({ bookId, bookTitle, watermarkName, watermarkE
     if (mode === "scroll") return;
     if (!canvasRef.current) return;
 
-    // cancel previous
+    // If already rendering, queue this request and bail — the finally block will pick it up
+    if (renderingRef.current) {
+      pendingRender.current = { page: pageNum, scale: sc, mode };
+      return;
+    }
+
+    // Cancel any in-flight tasks
     for (const ref of [renderTaskRef, renderTask2Ref]) {
       if (ref.current) { try { ref.current.cancel(); } catch {} ref.current = null; }
     }
 
+    renderingRef.current = true;
     setRendering(true);
     try {
       const p1 = await doc.getPage(pageNum);
+      if (!canvasRef.current) return;
       renderTaskRef.current = await renderToCanvas(canvasRef.current, p1, sc, watermarkName, watermarkEmail);
       renderTaskRef.current = null;
 
@@ -143,10 +184,10 @@ export default function PdfReader({ bookId, bookTitle, watermarkName, watermarkE
         const p2Num = pageNum + 1;
         if (p2Num <= doc.numPages) {
           const p2 = await doc.getPage(p2Num);
+          if (!canvas2Ref.current) return;
           renderTask2Ref.current = await renderToCanvas(canvas2Ref.current, p2, sc, watermarkName, watermarkEmail);
           renderTask2Ref.current = null;
         } else {
-          // blank second canvas
           const c2 = canvas2Ref.current;
           const vp = p1.getViewport({ scale: sc });
           c2.width = vp.width; c2.height = vp.height;
@@ -157,7 +198,14 @@ export default function PdfReader({ bookId, bookTitle, watermarkName, watermarkE
       if (err instanceof Error && err.name === "RenderingCancelledException") return;
       console.error("[PdfReader] render error", err);
     } finally {
+      renderingRef.current = false;
       setRendering(false);
+      // Flush any render that was queued while we were busy
+      if (pendingRender.current) {
+        const next = pendingRender.current;
+        pendingRender.current = null;
+        renderSingleDouble(doc, next.page, next.scale, next.mode);
+      }
     }
   }, [watermarkName, watermarkEmail]);
 
@@ -240,7 +288,7 @@ export default function PdfReader({ bookId, bookTitle, watermarkName, watermarkE
 
   // ── Save progress ───────────────────────────────────────────────────────────
   useEffect(() => {
-    if (!pdf) return;
+    if (!pdf || readOnly) return;
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(() => {
       fetch("/api/reader/progress", {
@@ -250,7 +298,7 @@ export default function PdfReader({ bookId, bookTitle, watermarkName, watermarkE
       }).catch(() => {});
     }, SAVE_MS);
     return () => { if (saveTimerRef.current) clearTimeout(saveTimerRef.current); };
-  }, [bookId, page, pdf]);
+  }, [bookId, page, pdf, readOnly]);
 
   // ── Keyboard navigation ─────────────────────────────────────────────────────
   useEffect(() => {
@@ -413,7 +461,7 @@ export default function PdfReader({ bookId, bookTitle, watermarkName, watermarkE
             <ZoomOut size={14} />
           </TBtn>
           <button
-            onClick={() => setScale(1.2)}
+            onClick={() => setScale(fitScale)}
             title="Reset zoom"
             className="px-2.5 text-[11px] font-semibold tabular-nums hover:opacity-70 transition-opacity"
             style={{ color: TXT[theme], minWidth: 42 }}
@@ -466,8 +514,12 @@ export default function PdfReader({ bookId, bookTitle, watermarkName, watermarkE
           CANVAS AREA
       ════════════════════════════════════════════════════════════════════════ */}
       {viewMode === "single" && (
-        <div ref={swipeRef} className="flex-1 overflow-auto flex justify-center items-start p-4 relative" style={{ background: BG[theme] }}>
-          <canvas ref={canvasRef} className="shadow-2xl max-w-full" style={{ display: "block", opacity: rendering ? 0.35 : 1, transition: "opacity 0.2s" }} />
+        <div
+          ref={(el) => { swipeRef.current = el; canvasAreaRef.current = el; }}
+          className="flex-1 overflow-auto flex justify-center items-start p-4 relative"
+          style={{ background: BG[theme] }}
+        >
+          <canvas ref={canvasRef} className="shadow-2xl" style={{ display: "block", opacity: rendering ? 0.35 : 1, transition: "opacity 0.2s" }} />
           {rendering && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 pointer-events-none">
               <PageSkeleton theme={theme} />
@@ -478,8 +530,8 @@ export default function PdfReader({ bookId, bookTitle, watermarkName, watermarkE
 
       {viewMode === "double" && (
         <div ref={swipeRef} className="flex-1 overflow-auto flex justify-center items-start gap-4 p-4 relative" style={{ background: BG[theme] }}>
-          <canvas ref={canvasRef}  className="shadow-2xl max-w-[48%]" style={{ display: "block", opacity: rendering ? 0.35 : 1, transition: "opacity 0.2s" }} />
-          <canvas ref={canvas2Ref} className="shadow-2xl max-w-[48%]" style={{ display: "block", opacity: rendering ? 0.35 : 1, transition: "opacity 0.2s" }} />
+          <canvas ref={canvasRef}  className="shadow-2xl" style={{ display: "block", opacity: rendering ? 0.35 : 1, transition: "opacity 0.2s" }} />
+          <canvas ref={canvas2Ref} className="shadow-2xl" style={{ display: "block", opacity: rendering ? 0.35 : 1, transition: "opacity 0.2s" }} />
           {rendering && (
             <div className="absolute inset-0 flex items-center justify-center gap-4 pointer-events-none">
               <PageSkeleton theme={theme} />
